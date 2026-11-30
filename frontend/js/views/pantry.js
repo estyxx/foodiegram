@@ -5,12 +5,16 @@ import {
   deletePantryItem,
   getPantry,
   getSettings,
+  guessPantryItem,
   updatePantryItem,
 } from "../api/client.js";
 import {
+  FOOD_GROUPS,
   LOCATIONS,
   expiryNote,
   expiryStatus,
+  foodGroupLabel,
+  foodGroupShort,
   isoOffset,
   locationLabel,
   sections,
@@ -28,6 +32,88 @@ import {
 /** @typedef {import("../api/client.js").Kitchen} Kitchen */
 
 const TOAST_MS = 7000;
+/** How the shelves are grouped, remembered per device. */
+const GROUP_BY_KEY = "dispensa.pantry.groupBy";
+/** Wait this long after typing stops before asking the server to guess. */
+const GUESS_DELAY_MS = 250;
+
+/**
+ * @typedef {object} ItemDraft
+ * @property {string} name
+ * @property {string} location
+ * @property {string} food_group "" until guessed or chosen.
+ * @property {boolean} placeChosen The person picked the place; never overwrite it.
+ * @property {boolean} groupChosen The person picked the group; never overwrite it.
+ * @property {string} quantity
+ * @property {string} expires
+ */
+
+/**
+ * @returns {ItemDraft}
+ */
+function emptyDraft() {
+  return {
+    name: "",
+    location: "pantry",
+    food_group: "",
+    placeChosen: false,
+    groupChosen: false,
+    quantity: "",
+    expires: "",
+  };
+}
+
+/**
+ * @returns {import("../lib/pantryModel.js").GroupBy}
+ */
+function readGroupBy() {
+  try {
+    return window.localStorage.getItem(GROUP_BY_KEY) === "place" ? "place" : "type";
+  } catch {
+    return "type";
+  }
+}
+
+/**
+ * @param {import("../lib/pantryModel.js").GroupBy} value
+ */
+function saveGroupBy(value) {
+  try {
+    window.localStorage.setItem(GROUP_BY_KEY, value);
+  } catch {
+    // Blocked storage: the choice lasts for this visit only.
+  }
+}
+
+/**
+ * A labelled select of the food groups.
+ * @param {string} label
+ * @param {string} current "" offers "Guess from the name" first.
+ * @param {(value: string) => void} onPick
+ * @returns {{ field: HTMLElement, select: HTMLSelectElement }}
+ */
+function groupSelect(label, current, onPick) {
+  const wrapper = el("label", "pantry__field");
+  wrapper.append(el("span", "pantry__field-label", label));
+  const select = document.createElement("select");
+  select.className = "pantry__input pantry__select";
+  if (current === "") {
+    const guess = document.createElement("option");
+    guess.value = "";
+    guess.textContent = "Guess from the name";
+    select.append(guess);
+  }
+  for (const [value, text] of FOOD_GROUPS) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text;
+    select.append(option);
+  }
+  select.value = current;
+  select.addEventListener("change", () => onPick(select.value));
+  wrapper.append(select);
+  return { field: wrapper, select };
+}
 const STAPLES = ["olio extravergine", "sale", "pasta", "ceci secchi", "passata di pomodoro"];
 const QUICK_DATES = /** @type {const} */ ([
   ["No date", null],
@@ -138,10 +224,12 @@ export async function renderPantry(container) {
     items: [],
     /** @type {number | null} */
     editId: null,
-    /** @type {{ name: string, location: string, quantity: string, expires: string }} */
-    editDraft: { name: "", location: "fridge", quantity: "", expires: "" },
-    /** @type {{ name: string, location: string, quantity: string, expires: string }} */
-    addDraft: { name: "", location: "fridge", quantity: "", expires: "" },
+    /** @type {ItemDraft} */
+    editDraft: emptyDraft(),
+    /** @type {ItemDraft} */
+    addDraft: emptyDraft(),
+    /** @type {import("../lib/pantryModel.js").GroupBy} */
+    groupBy: readGroupBy(),
     addOpen: false,
     expOpen: false,
     /** @type {number | null} */
@@ -204,6 +292,9 @@ export async function renderPantry(container) {
     state.editDraft = {
       name: item.name,
       location: item.location,
+      food_group: item.food_group ?? "unknown",
+      placeChosen: true,
+      groupChosen: true,
       quantity: item.quantity,
       expires: item.expires ?? "",
     };
@@ -233,6 +324,7 @@ export async function renderPantry(container) {
       ...item,
       name,
       location: next.location,
+      food_group: next.food_group,
       quantity: next.quantity.trim(),
       expires: next.expires || null,
     };
@@ -258,6 +350,7 @@ export async function renderPantry(container) {
     void updatePantryItem(id, {
       name,
       location: next.location,
+      food_group: next.food_group,
       quantity: next.quantity.trim(),
       expires: next.expires || null,
     }).catch(resync);
@@ -283,6 +376,7 @@ export async function renderPantry(container) {
           name: snapshot.name,
           kind: snapshot.kind,
           location: snapshot.location,
+          food_group: snapshot.food_group,
           quantity: snapshot.quantity,
           expires: snapshot.expires,
         },
@@ -300,28 +394,38 @@ export async function renderPantry(container) {
   }
 
   /**
-   * @param {{ name: string, location: string, quantity: string, expires: string }} draft
+   * Add a draft. A group or place nobody chose or guessed yet is left out, and
+   * the server guesses it from the name.
+   * @param {ItemDraft} draft
    */
   function addDraft(draft) {
     const name = draft.name.trim();
     if (name === "") {
       return;
     }
-    state.addDraft = { name: "", location: draft.location, quantity: "", expires: "" };
-    void addPantryItem(
-      {
-        name,
-        kind: "fresh",
-        location: draft.location,
-        quantity: draft.quantity.trim(),
-        expires: draft.expires || null,
-      },
-      state.viewingId,
-    )
+    state.addDraft = emptyDraft();
+    /** @type {{ name: string, kind: string, location?: string, food_group?: string, quantity: string, expires: string | null }} */
+    const body = {
+      name,
+      kind: "fresh",
+      quantity: draft.quantity.trim(),
+      expires: draft.expires || null,
+    };
+    if (draft.food_group !== "") {
+      body.food_group = draft.food_group;
+    }
+    if (draft.placeChosen || draft.food_group !== "") {
+      body.location = draft.location;
+    }
+    void addPantryItem(body, state.viewingId)
       .then((created) => {
         state.items = [...state.items, created];
         state.flashId = created.id;
-        showToast(`${name} added to ${locationLabel(draft.location)}.`, () => {
+        const where =
+          state.groupBy === "type"
+            ? foodGroupLabel(created.food_group)
+            : locationLabel(created.location);
+        showToast(`${name} added to ${where}.`, () => {
           state.toast = null;
           if (created.id !== null) {
             const id = created.id;
@@ -581,6 +685,17 @@ export async function renderPantry(container) {
       );
       button.append(badge);
     }
+    // The other grouping, as a quiet tag: where it lives when grouped by type,
+    // what it is when grouped by place.
+    button.append(
+      el(
+        "span",
+        "pantry__tag",
+        state.groupBy === "type"
+          ? locationLabel(item.location)
+          : foodGroupShort(item.food_group ?? "unknown"),
+      ),
+    );
     button.append(chevron());
     return button;
   }
@@ -614,7 +729,10 @@ export async function renderPantry(container) {
     quantity.input.addEventListener("input", () => {
       draft.quantity = quantity.input.value;
     });
-    form.append(name.field, quantity.field);
+    const group = groupSelect("Group", draft.food_group, (value) => {
+      draft.food_group = value;
+    });
+    form.append(name.field, group.field, quantity.field);
 
     const movedNote = el("p", "pantry__moved-note");
     const refreshMovedNote = () => {
@@ -710,10 +828,53 @@ export async function renderPantry(container) {
     submit.setAttribute("type", "submit");
     const seg = segmentedLocation("Where", draft.location, (value) => {
       draft.location = value;
+      draft.placeChosen = true;
       if (variant === "desktop") {
         submit.textContent = `Add to ${locationLabel(value)}`;
       }
     });
+    const group = groupSelect("Group", draft.food_group, (value) => {
+      draft.food_group = value;
+      draft.groupChosen = value !== "";
+    });
+
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let guessTimer;
+    /**
+     * Prefill the group and the place from the name as it is typed, but never
+     * over a choice the person already made.
+     * @param {string} name
+     */
+    const guessFrom = (name) => {
+      clearTimeout(guessTimer);
+      if (name.trim() === "" || (draft.groupChosen && draft.placeChosen)) {
+        return;
+      }
+      guessTimer = setTimeout(() => {
+        void guessPantryItem(name.trim())
+          .then((guess) => {
+            if (draft.name.trim() !== name.trim()) {
+              return;
+            }
+            if (!draft.groupChosen) {
+              draft.food_group = guess.food_group;
+              group.select.value = guess.food_group;
+            }
+            if (!draft.placeChosen) {
+              draft.location = guess.location;
+              for (const radio of seg.querySelectorAll("input")) {
+                radio.checked = radio.value === guess.location;
+              }
+              if (variant === "desktop") {
+                submit.textContent = `Add to ${locationLabel(guess.location)}`;
+              }
+            }
+          })
+          .catch(() => {
+            // No guess: the server still guesses when the item is saved.
+          });
+      }, GUESS_DELAY_MS);
+    };
 
     const row = el("div", "pantry__add-row");
     const quantity = field("Quantity", "text", draft.quantity, "optional");
@@ -731,10 +892,11 @@ export async function renderPantry(container) {
       nameField.input.required = true;
       nameField.input.addEventListener("input", () => {
         draft.name = nameField.input.value;
+        guessFrom(draft.name);
       });
       submit.classList.add("pantry__save--block");
       submit.textContent = `Add to ${locationLabel(draft.location)}`;
-      details.append(nameField.field, seg, row, submit);
+      details.append(nameField.field, group.field, seg, row, submit);
       form.append(details);
       form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -745,7 +907,7 @@ export async function renderPantry(container) {
     }
 
     // mobile: collapsible details above a name + add bar
-    details.append(seg, row);
+    details.append(group.field, seg, row);
     const bar = el("div", "pantry__add-bar");
     const nameWrap = el("label", "pantry__add-name");
     nameWrap.append(el("span", "pantry__vh", "Add an item"));
@@ -756,6 +918,7 @@ export async function renderPantry(container) {
     nameInput.className = "pantry__input";
     nameInput.addEventListener("input", () => {
       draft.name = nameInput.value;
+      guessFrom(draft.name);
     });
     nameInput.addEventListener("focus", () => {
       if (!state.addOpen) {
@@ -861,9 +1024,7 @@ export async function renderPantry(container) {
     for (const name of STAPLES) {
       const chip = el("button", "pantry__chip pantry__chip--staple", `+ ${name}`);
       chip.setAttribute("type", "button");
-      chip.addEventListener("click", () =>
-        addDraft({ name, location: "pantry", quantity: "", expires: "" }),
-      );
+      chip.addEventListener("click", () => addDraft({ ...emptyDraft(), name }));
       chips.append(chip);
     }
     section.append(chips);
@@ -873,9 +1034,71 @@ export async function renderPantry(container) {
   /**
    * @returns {HTMLElement}
    */
+  /**
+   * By type or by place: the same items, grouped two ways.
+   * @returns {HTMLElement}
+   */
+  function renderGroupBy() {
+    const group = el("div", "pantry__groupby");
+    group.setAttribute("role", "radiogroup");
+    group.setAttribute("aria-label", "Group by");
+    for (const [value, label] of /** @type {const} */ ([
+      ["type", "By type"],
+      ["place", "By place"],
+    ])) {
+      const button = el("button", "pantry__groupby-btn", label);
+      button.setAttribute("type", "button");
+      button.setAttribute("role", "radio");
+      button.setAttribute("aria-checked", String(state.groupBy === value));
+      button.addEventListener("click", () => {
+        state.groupBy = value;
+        saveGroupBy(value);
+        paint();
+      });
+      group.append(button);
+    }
+    return group;
+  }
+
+  /**
+   * A group of many small things (spices) as tappable chips; the one being
+   * edited opens below the cloud.
+   * @param {import("../lib/pantryModel.js").PantrySection} section
+   * @returns {HTMLElement}
+   */
+  function renderChipCloud(section) {
+    const card = el("div", "pantry__card pantry__card--chips");
+    const cloud = el("div", "pantry__cloud");
+    /** @type {PantryItem | null} */
+    let editing = null;
+    for (const item of section.items) {
+      const chip = el("button", "pantry__pill", item.name);
+      chip.setAttribute("type", "button");
+      chip.setAttribute("aria-label", `Edit ${item.name}`);
+      if (expiryStatus(item.expires, today) !== null) {
+        chip.classList.add("pantry__pill--soon");
+      }
+      if (state.flashId !== null && item.id === state.flashId) {
+        chip.classList.add("pantry__pill--flash");
+      }
+      if (state.editId !== null && item.id === state.editId) {
+        chip.setAttribute("aria-expanded", "true");
+        editing = item;
+      }
+      chip.addEventListener("click", () => openEditor(item));
+      cloud.append(chip);
+    }
+    card.append(cloud);
+    if (editing) {
+      card.append(renderEditor(editing));
+    }
+    return card;
+  }
+
   function renderList() {
     const column = el("div", "pantry__list");
-    const grouped = sections(state.items, today);
+    const grouped = sections(state.items, today, state.groupBy);
+    column.append(renderGroupBy());
 
     const chips = el("nav", "pantry__jump");
     chips.setAttribute("aria-label", "Jump to section");
@@ -909,6 +1132,11 @@ export async function renderPantry(container) {
         head.append(el("span", "pantry__group-note", `${section.soonCount} to use soon`));
       }
       block.append(head);
+      if (section.chips) {
+        block.append(renderChipCloud(section));
+        column.append(block);
+        continue;
+      }
       const card = el("div", "pantry__card");
       const list = el("ul", "pantry__items");
       for (const item of section.items) {

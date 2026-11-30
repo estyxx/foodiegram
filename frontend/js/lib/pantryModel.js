@@ -5,10 +5,32 @@
 /** Locations in shopping order, with their display label. */
 export const LOCATIONS = /** @type {const} */ ([
   ["fridge", "Fridge"],
-  ["pantry", "Pantry"],
+  ["pantry", "Cupboard"],
   ["freezer", "Freezer"],
   ["unknown", "Other"],
 ]);
+
+/**
+ * Food groups (D59) in the order the shelves read, with a full and a short
+ * label. Spices show as chips: many small things, rarely a quantity.
+ */
+export const FOOD_GROUPS = /** @type {const} */ ([
+  ["spices", "Spices & herbs", "Spices"],
+  ["pasta", "Pasta", "Pasta"],
+  ["grains", "Rice & grains", "Grains"],
+  ["legumes", "Legumes", "Legumes"],
+  ["baking", "Flour & baking", "Baking"],
+  ["oils_sauces", "Oils, vinegars & sauces", "Oils"],
+  ["tins_jars", "Tins & jars", "Tins"],
+  ["dairy_eggs", "Dairy & eggs", "Dairy"],
+  ["meat_fish", "Meat & fish", "Meat & fish"],
+  ["fruit_veg", "Fruit & veg", "Fruit & veg"],
+  ["drinks", "Coffee, tea & drinks", "Drinks"],
+  ["unknown", "Other", "Other"],
+]);
+
+/** Groups shown as a cloud of chips rather than rows. */
+const CHIP_GROUPS = new Set(["spices"]);
 
 const MS_PER_DAY = 86400000;
 /** A date only earns a badge inside its last week. */
@@ -21,6 +43,24 @@ const SOON_WINDOW = 7;
 export function locationLabel(value) {
   const found = LOCATIONS.find(([key]) => key === value);
   return found ? found[1] : "Other";
+}
+
+/**
+ * @param {string} value
+ * @returns {string}
+ */
+export function foodGroupLabel(value) {
+  const found = FOOD_GROUPS.find(([key]) => key === value);
+  return found ? found[1] : "Other";
+}
+
+/**
+ * @param {string} value
+ * @returns {string}
+ */
+export function foodGroupShort(value) {
+  const found = FOOD_GROUPS.find(([key]) => key === value);
+  return found ? found[2] : "Other";
 }
 
 /**
@@ -144,21 +184,33 @@ export function byName(a, b) {
  * @property {string} label
  * @property {PantryItem[]} items
  * @property {number} soonCount
+ * @property {boolean} chips Show as a cloud of chips rather than rows.
  */
 
+/** @typedef {"type" | "place"} GroupBy */
+
 /**
- * Group items into non-empty location sections, each sorted A–Z.
+ * Group items into non-empty sections, each sorted A–Z: by food group
+ * ("type", the default) or by where they are kept ("place").
  * @param {PantryItem[]} items
  * @param {Date} today
+ * @param {GroupBy} [by]
  * @returns {PantrySection[]}
  */
-export function sections(items, today) {
-  return LOCATIONS.map(([key, label]) => {
-    const inLocation = items.filter((item) => item.location === key).sort(byName);
-    const soonCount = inLocation.filter((item) => expiryStatus(item.expires, today) !== null)
-      .length;
-    return { key, label, items: inLocation, soonCount };
-  }).filter((section) => section.items.length > 0);
+export function sections(items, today, by = "place") {
+  const table = by === "type" ? FOOD_GROUPS : LOCATIONS;
+  const keyOf =
+    by === "type"
+      ? (/** @type {PantryItem} */ item) => item.food_group ?? "unknown"
+      : (/** @type {PantryItem} */ item) => item.location;
+  return table
+    .map(([key, label]) => {
+      const inSection = items.filter((item) => keyOf(item) === key).sort(byName);
+      const soonCount = inSection.filter((item) => expiryStatus(item.expires, today) !== null)
+        .length;
+      return { key, label, items: inSection, soonCount, chips: by === "type" && CHIP_GROUPS.has(key) };
+    })
+    .filter((section) => section.items.length > 0);
 }
 
 /**

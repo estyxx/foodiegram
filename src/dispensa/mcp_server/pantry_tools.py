@@ -6,9 +6,9 @@ from pydantic import Field
 from dispensa.api_models import PantryItemCreate
 from dispensa.app.kitchens import kitchen_by_name
 from dispensa.app.pantry import add_pantry_items as add_pantry_items_use_case
+from dispensa.app.pantry import new_pantry_item
 from dispensa.app.pantry import remove_pantry_items as remove_pantry_items_use_case
 from dispensa.domain.errors import KitchenNotFoundError, PantryItemNotFoundError
-from dispensa.domain.pantry import PantryItem
 from dispensa.mcp_server.runtime import get_deps, mcp
 from dispensa.mcp_server.serializers import to_mcp_pantry
 
@@ -45,7 +45,8 @@ def get_pantry(
     their parents' house); without `kitchen` this is the one they are in now.
 
     Each item has an `id` (what remove_pantry_items takes), `name`, `kind`
-    (staple or fresh), `location` (fridge, freezer, pantry, or unknown), a
+    (staple or fresh), `food_group` (spices, pasta, grains, legumes, …), `location`
+    (fridge, freezer, pantry, or unknown), a
     free-text `quantity`, and `expires` (ISO date or null).
     """
     logger.info("get_pantry: kitchen=%r", kitchen)
@@ -61,9 +62,12 @@ def add_pantry_items(
             description=(
                 "Items to add. Each needs `name` (as the user says it, any "
                 "language) and `kind`: 'staple' for long-lasting basics (oil, "
-                "pasta, tins), 'fresh' for perishables. Optional: `location` "
-                "('fridge', 'freezer', 'pantry'), free-text `quantity` "
-                "('half a jar', '500 g'), and `expires` as 'YYYY-MM-DD'."
+                "pasta, tins), 'fresh' for perishables. Optional: `food_group` "
+                "(spices, pasta, grains, legumes, baking, oils_sauces, tins_jars, "
+                "dairy_eggs, meat_fish, fruit_veg, drinks) and `location` "
+                "('fridge', 'freezer', 'pantry'): leave them out and they are "
+                "guessed from the name. Also free-text `quantity` ('half a jar', "
+                "'500 g'), and `expires` as 'YYYY-MM-DD'."
             ),
             min_length=1,
         ),
@@ -80,9 +84,10 @@ def add_pantry_items(
     kitchen_id = _kitchen_id(kitchen)
     add_pantry_items_use_case(
         [
-            PantryItem(
-                name=item.name,
+            new_pantry_item(
+                item.name,
                 kind=item.kind,
+                food_group=item.food_group,
                 location=item.location,
                 quantity=item.quantity,
                 expires=item.expires,

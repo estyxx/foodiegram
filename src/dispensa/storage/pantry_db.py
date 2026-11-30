@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 
 from sqlmodel import col, select
 
-from dispensa.domain.enums import PantryLocation
+from dispensa.domain.enums import FoodGroup, PantryLocation
 from dispensa.domain.pantry import PantryItem
 from dispensa.storage._tables import PantryItemRow
 from dispensa.storage.db import get_session
@@ -19,6 +19,7 @@ def _to_item(row: PantryItemRow) -> PantryItem:
             "name": row.name,
             "kind": row.kind,
             "location": row.location or PantryLocation.UNKNOWN,
+            "food_group": row.food_group or FoodGroup.UNKNOWN,
             "quantity": row.quantity or "",
             "expires": row.expires,
         },
@@ -65,6 +66,7 @@ class PantryRepository:
                 name=item.name,
                 kind=item.kind,
                 location=item.location.value,
+                food_group=item.food_group.value,
                 quantity=item.quantity,
                 expires=item.expires,
             )
@@ -82,6 +84,7 @@ class PantryRepository:
             row.name = item.name
             row.kind = item.kind
             row.location = item.location.value
+            row.food_group = item.food_group.value
             row.quantity = item.quantity
             row.expires = item.expires
             session.add(row)

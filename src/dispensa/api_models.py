@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from dispensa.domain.enums import Difficulty, PantryLocation
+from dispensa.domain.enums import Difficulty, FoodGroup, PantryLocation
 from dispensa.domain.exercise_log import ExerciseCategory
 from dispensa.domain.models import CategoryServing, ExtractedCategoryServing, Recipe
 from dispensa.domain.proteins import category_servings_for, facets_for
@@ -321,8 +321,18 @@ class PantryItemOut(BaseModel):
     name: str
     kind: str
     location: str
+    food_group: str
     quantity: str
     expires: date | None
+
+
+class PantryGuessOut(BaseModel):
+    """The group and place a new item's name suggests, before it is saved."""
+
+    model_config = ConfigDict(frozen=True)
+
+    food_group: str
+    location: str
 
 
 class KitchenOut(BaseModel):
@@ -368,7 +378,9 @@ class PantryItemCreate(BaseModel):
 
     name: str
     kind: Literal["staple", "fresh"]
-    location: PantryLocation = PantryLocation.UNKNOWN
+    # Left out: guessed from the name (group) and the group (place), D59.
+    location: PantryLocation | None = None
+    food_group: FoodGroup | None = None
     quantity: str = ""
     expires: date | None = None
 
@@ -384,6 +396,7 @@ class PantryItemUpdate(BaseModel):
     name: str | None = None
     kind: Literal["staple", "fresh"] | None = None
     location: PantryLocation | None = None
+    food_group: FoodGroup | None = None
     quantity: str | None = None
     expires: date | None = None
 

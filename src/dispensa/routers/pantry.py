@@ -1,9 +1,19 @@
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
-from dispensa.api_models import PantryItemCreate, PantryItemOut, PantryItemUpdate
+from dispensa.api_models import (
+    PantryGuessOut,
+    PantryItemCreate,
+    PantryItemOut,
+    PantryItemUpdate,
+)
 from dispensa.app.kitchens import resolve_kitchen
-from dispensa.app.pantry import add_pantry_items, remove_pantry_items, update_pantry_item
+from dispensa.app.pantry import (
+    add_pantry_items,
+    new_pantry_item,
+    remove_pantry_items,
+    update_pantry_item,
+)
 from dispensa.deps import Deps, DepsDep
 from dispensa.domain.errors import KitchenNotFoundError, PantryItemNotFoundError
 from dispensa.domain.pantry import PantryItem
@@ -18,6 +28,7 @@ def _to_out(item: PantryItem) -> PantryItemOut:
         name=item.name,
         kind=item.kind,
         location=item.location.value,
+        food_group=item.food_group.value,
         quantity=item.quantity,
         expires=item.expires,
     )
@@ -31,6 +42,20 @@ def _kitchen_id(kitchen_id: int | None, deps: Deps) -> int:
         ).id
     except KitchenNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/guess")
+async def guess_pantry_item(name: str) -> PantryGuessOut:
+    """Suggest the group and place for a name, so the add form can prefill them."""
+    item = new_pantry_item(
+        name,
+        kind="fresh",
+        food_group=None,
+        location=None,
+        quantity="",
+        expires=None,
+    )
+    return PantryGuessOut(food_group=item.food_group.value, location=item.location.value)
 
 
 @router.get("")
@@ -53,9 +78,10 @@ async def create_pantry_item(
     """Add an item to a kitchen (where the owner is, unless named)."""
     (item,) = add_pantry_items(
         [
-            PantryItem(
-                name=body.name,
+            new_pantry_item(
+                body.name,
                 kind=body.kind,
+                food_group=body.food_group,
                 location=body.location,
                 quantity=body.quantity,
                 expires=body.expires,

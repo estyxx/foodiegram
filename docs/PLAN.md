@@ -194,6 +194,14 @@ legible.
   renames and removes kitchens and sets "Where I am"; it stays until switched back by
   hand. The pantry page opens on that kitchen and can show another; Claude's pantry
   tools follow it (or take a kitchen by name); the shopping list always subtracts Home.
+- [x] Food groups (D59): every pantry item has a group (spices, pasta, rice and grains,
+  legumes, flour and baking, oils and sauces, tins and jars, dairy and eggs, meat and
+  fish, fruit and veg, drinks), guessed from its name in Italian or English and editable;
+  the migration guessed the existing items. The pantry groups by type (default, spices as
+  chips) or by place, remembered per device; adding prefills the group and the place.
+- [ ] Running low: swipe right to mark an item low, which puts it on the shopping list
+  (in the pantry redesign canvas; not built).
+- [ ] "Just bought?": one-tap adds from this week's shopping list (canvas; not built).
 
 ### Editing and manual recipes (in progress)
 
@@ -510,6 +518,7 @@ earlier entry is kept and marked, because the reasoning still matters.
 | D56 | Extraction runs from the app against Neon (the queue flow), reversing the earlier local-only rule; the recipe is born on import. |
 | D57 | The server reads a queued link's caption from the public post, anonymously (yt-dlp, then instaloader), once and without waiting out rate limits; a refusal falls back to the pasted caption. No account is involved, so this does not reopen D45 (which dropped scripting the flagged, logged-in account); it supersedes D55's "pasted, not scraped" for the routine case. |
 | D58 | A pantry belongs to a kitchen; "where I am" is one server-side setting, switched by hand, no end date. The pantry page and Claude follow it; the shopping list always subtracts Home. Removing a kitchen moves its items to Home. Settings are one row until Identity makes them per user. |
+| D59 | A pantry item has a food group as well as a place. The group is guessed from the name by a pure domain rule (phrases first, then single words, in group order) and the place from the group; whatever the person picks wins. The page groups by type by default. |
 
 ## Reference
 

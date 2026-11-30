@@ -402,6 +402,7 @@ export async function getShoppingList(weekStart) {
  * @property {string} name
  * @property {"staple" | "fresh"} kind
  * @property {string} location fridge | freezer | pantry | unknown
+ * @property {string} food_group spices | pasta | grains | … | unknown (D59)
  * @property {string} quantity Free text, may be "".
  * @property {string | null} expires ISO date, or null.
  */
@@ -417,8 +418,20 @@ export async function getPantry(kitchenId) {
 }
 
 /**
+ * The group and place a name suggests, to prefill the add form.
+ * @param {string} name
+ * @returns {Promise<{ food_group: string, location: string }>}
+ */
+export async function guessPantryItem(name) {
+  return /** @type {{ food_group: string, location: string }} */ (
+    await apiFetch(`/pantry/guess?name=${encodeURIComponent(name)}`)
+  );
+}
+
+/**
  * Add a pantry item to a kitchen (where you are now, unless one is named).
- * @param {{ name: string, kind: string, location: string, quantity: string, expires: string | null }} item
+ * A group or place left out is guessed by the server from the name.
+ * @param {{ name: string, kind: string, location?: string, food_group?: string, quantity: string, expires: string | null }} item
  * @param {number | null} [kitchenId]
  * @returns {Promise<PantryItem>}
  */
@@ -499,7 +512,7 @@ export async function removeKitchen(id) {
  * Edit a pantry item; only the provided fields change. Changing location moves
  * it to another section.
  * @param {number} id
- * @param {{ name?: string, location?: string, quantity?: string, expires?: string | null }} patch
+ * @param {{ name?: string, location?: string, food_group?: string, quantity?: string, expires?: string | null }} patch
  * @returns {Promise<PantryItem>}
  */
 export async function updatePantryItem(id, patch) {

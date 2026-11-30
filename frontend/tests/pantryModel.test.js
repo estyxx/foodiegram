@@ -6,6 +6,7 @@ import {
   expiryNote,
   expiryStatus,
   isoOffset,
+  foodGroupLabel,
   locationLabel,
   sections,
   summaryLine,
@@ -18,10 +19,11 @@ const TODAY = new Date(2026, 10, 13); // 13 Nov 2026, local midnight.
  * @param {string} name
  * @param {string} location
  * @param {string | null} expires
+ * @param {string} [foodGroup]
  * @returns {import("../js/api/client.js").PantryItem}
  */
-function item(name, location, expires) {
-  return { id: null, name, kind: "fresh", location, quantity: "", expires };
+function item(name, location, expires, foodGroup = "unknown") {
+  return { id: null, name, kind: "fresh", location, food_group: foodGroup, quantity: "", expires };
 }
 
 test("locationLabel maps known values and falls back to Other", () => {
@@ -57,6 +59,30 @@ test("sections keeps only non-empty locations, sorted A–Z", () => {
     result[0].items.map((i) => i.name),
     ["Avocado", "Zucchina"],
   );
+});
+
+test("sections by type follows the food groups, with spices as chips", () => {
+  const items = [
+    item("Spaghetti", "pantry", null, "pasta"),
+    item("Cumino", "pantry", null, "spices"),
+    item("Ricotta", "fridge", null, "dairy_eggs"),
+    item("Alloro", "pantry", null, "spices"),
+  ];
+  const result = sections(items, TODAY, "type");
+  assert.deepEqual(
+    result.map((s) => [s.key, s.chips, s.items.map((i) => i.name)]),
+    [
+      ["spices", true, ["Alloro", "Cumino"]],
+      ["pasta", false, ["Spaghetti"]],
+      ["dairy_eggs", false, ["Ricotta"]],
+    ],
+  );
+});
+
+test("the cupboard is called the cupboard, and groups have labels", () => {
+  assert.equal(locationLabel("pantry"), "Cupboard");
+  assert.equal(foodGroupLabel("grains"), "Rice & grains");
+  assert.equal(foodGroupLabel("nonsense"), "Other");
 });
 
 test("useSoon splits soon from expired, soonest first", () => {

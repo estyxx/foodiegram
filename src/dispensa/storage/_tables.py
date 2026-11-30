@@ -164,6 +164,10 @@ class PantryItemRow(SQLModel, table=True):
     kind: str
     # Nullable: rows from before D31 have neither; read back as unknown / "".
     location: str | None = None
+    # D59; the migration guessed it for rows that existed before.
+    food_group: str = Field(
+        default="unknown", sa_column_kwargs={"server_default": "unknown"}
+    )
     quantity: str | None = None
     expires: date | None = None
 

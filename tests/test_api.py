@@ -1494,3 +1494,31 @@ def test_renaming_a_kitchen(client: TestClient) -> None:
     ).json()
 
     assert [k["name"] for k in body["kitchens"]] == ["Home", "Mamma e papà"]
+
+
+def test_pantry_guesses_group_and_place_from_the_name(client: TestClient) -> None:
+    """An item added with only a name is grouped and placed; a chosen value wins."""
+    guess = client.get("/api/pantry/guess", params={"name": "Paprika affumicata"}).json()
+    guessed = client.post(
+        "/api/pantry", json={"name": "Ricotta", "kind": "fresh"}
+    ).json()
+    chosen = client.post(
+        "/api/pantry",
+        json={"name": "Ricotta", "kind": "fresh", "food_group": "baking"},
+    ).json()
+
+    assert guess == {"food_group": "spices", "location": "pantry"}
+    assert (guessed["food_group"], guessed["location"]) == ("dairy_eggs", "fridge")
+    assert chosen["food_group"] == "baking"
+
+
+def test_pantry_item_changes_group(client: TestClient) -> None:
+    """The group is editable like any other field."""
+    created = client.post(
+        "/api/pantry", json={"name": "Lievito", "kind": "staple"}
+    ).json()
+
+    moved = client.patch(f"/api/pantry/{created['id']}", json={"food_group": "spices"})
+
+    assert created["food_group"] == "baking"
+    assert moved.json()["food_group"] == "spices"

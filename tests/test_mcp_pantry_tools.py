@@ -56,7 +56,9 @@ def test_add_pantry_items_returns_the_whole_pantry(
     assert ceci["location"] == "fridge"
     assert ceci["quantity"] == "mezzo barattolo"
     assert ceci["expires"] == "2026-10-30"
-    assert result[2]["location"] == "unknown"
+    # Left out, the group comes from the name and the place from the group (D59).
+    assert result[2]["food_group"] == "pasta"
+    assert result[2]["location"] == "pantry"
     assert result[2]["quantity"] == ""
 
 

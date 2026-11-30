@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from dispensa.domain.enums import PantryLocation
+from dispensa.domain.enums import FoodGroup, PantryLocation
 from dispensa.domain.synonyms import expand_term
 
 if TYPE_CHECKING:
@@ -21,6 +21,8 @@ class PantryItem(BaseModel):
     name: str
     kind: Literal["staple", "fresh"]
     location: PantryLocation = PantryLocation.UNKNOWN
+    # What kind of thing it is (D59), for grouping; guessed from the name.
+    food_group: FoodGroup = FoodGroup.UNKNOWN
     # Free text ("half a jar", "500 g"): never parsed, like ingredient lines.
     quantity: str = ""
     expires: date | None = None

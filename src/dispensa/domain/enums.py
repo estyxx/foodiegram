@@ -113,6 +113,26 @@ class PantryLocation(StrEnum):
     UNKNOWN = "unknown"
 
 
+class FoodGroup(StrEnum):
+    """What kind of thing a pantry item is, for grouping the shelves (D59).
+
+    Orthogonal to PantryLocation: spices are a group, the cupboard is a place.
+    """
+
+    SPICES = "spices"
+    PASTA = "pasta"
+    GRAINS = "grains"
+    LEGUMES = "legumes"
+    BAKING = "baking"
+    OILS_SAUCES = "oils_sauces"
+    TINS_JARS = "tins_jars"
+    DAIRY_EGGS = "dairy_eggs"
+    MEAT_FISH = "meat_fish"
+    FRUIT_VEG = "fruit_veg"
+    DRINKS = "drinks"
+    UNKNOWN = "unknown"
+
+
 class PendingStatus(StrEnum):
     """Lifecycle of a shared link in the capture queue (D54)."""
 

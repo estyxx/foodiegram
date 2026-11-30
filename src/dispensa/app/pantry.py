@@ -2,14 +2,42 @@ import logging
 from typing import TYPE_CHECKING
 
 from dispensa.domain.errors import PantryItemNotFoundError
+from dispensa.domain.food_groups import guess_food_group, usual_location
+from dispensa.domain.pantry import PantryItem
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+    from datetime import date
+    from typing import Literal
 
-    from dispensa.domain.pantry import PantryItem
+    from dispensa.domain.enums import FoodGroup, PantryLocation
     from dispensa.storage.pantry_db import PantryRepository
 
 logger = logging.getLogger(__name__)
+
+
+def new_pantry_item(
+    name: str,
+    *,
+    kind: Literal["staple", "fresh"],
+    food_group: FoodGroup | None,
+    location: PantryLocation | None,
+    quantity: str,
+    expires: date | None,
+) -> PantryItem:
+    """Build an item, guessing its group from the name and its place from the group.
+
+    Whatever the person chose wins; only what they left out is guessed (D59).
+    """
+    group = food_group if food_group is not None else guess_food_group(name)
+    return PantryItem(
+        name=name,
+        kind=kind,
+        food_group=group,
+        location=location if location is not None else usual_location(group),
+        quantity=quantity,
+        expires=expires,
+    )
 
 
 def update_pantry_item(
