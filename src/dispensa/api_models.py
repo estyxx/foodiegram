@@ -401,6 +401,20 @@ class PantryItemUpdate(BaseModel):
     expires: date | None = None
 
 
+class PantryItemEdit(BaseModel):
+    """One MCP pantry edit: the item's id and only the fields to change."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    name: str | None = None
+    kind: Literal["staple", "fresh"] | None = None
+    location: PantryLocation | None = None
+    food_group: FoodGroup | None = None
+    quantity: str | None = None
+    expires: date | None = None
+
+
 class ExerciseLogCreate(BaseModel):
     """POST body to log one completed back exercise."""
 

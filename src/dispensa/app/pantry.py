@@ -63,6 +63,26 @@ def update_pantry_item(
     return updated
 
 
+def update_pantry_items(
+    changes_by_id: Mapping[int, Mapping[str, object]],
+    *,
+    pantry: PantryRepository,
+) -> list[PantryItem]:
+    """Apply partial changes to several items, all or nothing; return them stored.
+
+    Raises PantryItemNotFoundError naming every unknown id before anything is
+    written, like remove_pantry_items.
+    """
+    unknown = sorted(set(changes_by_id) - pantry.ids_everywhere())
+    if unknown:
+        msg = f"Pantry item id(s) not found: {', '.join(map(str, unknown))}"
+        raise PantryItemNotFoundError(msg)
+    return [
+        update_pantry_item(item_id, changes=changes, pantry=pantry)
+        for item_id, changes in changes_by_id.items()
+    ]
+
+
 def add_pantry_items(
     items: Sequence[PantryItem],
     *,

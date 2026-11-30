@@ -3,11 +3,12 @@ from typing import Annotated, Any
 
 from pydantic import Field
 
-from dispensa.api_models import PantryItemCreate
+from dispensa.api_models import PantryItemCreate, PantryItemEdit
 from dispensa.app.kitchens import kitchen_by_name
 from dispensa.app.pantry import add_pantry_items as add_pantry_items_use_case
 from dispensa.app.pantry import new_pantry_item
 from dispensa.app.pantry import remove_pantry_items as remove_pantry_items_use_case
+from dispensa.app.pantry import update_pantry_items as update_pantry_items_use_case
 from dispensa.domain.errors import KitchenNotFoundError, PantryItemNotFoundError
 from dispensa.mcp_server.runtime import get_deps, mcp
 from dispensa.mcp_server.serializers import to_mcp_pantry
@@ -76,8 +77,8 @@ def add_pantry_items(
 ) -> list[dict[str, Any]]:
     """Add items to a kitchen's pantry and return that pantry afterwards.
 
-    Adding does not merge with an item of the same name; to change one,
-    remove it and add it again.
+    Adding does not merge with an item of the same name; to change one, use
+    update_pantry_items.
     """
     logger.info("add_pantry_items: %d item(s), kitchen=%r", len(items), kitchen)
     pantry = get_deps().pantry
@@ -130,3 +131,48 @@ def remove_pantry_items(
         msg = f"{exc}. Call get_pantry for the current ids."
         raise ValueError(msg) from exc
     return to_mcp_pantry(remaining)
+
+
+@mcp.tool()
+def update_pantry_items(
+    *,
+    edits: Annotated[
+        list[PantryItemEdit],
+        Field(
+            description=(
+                "One entry per item: its `id` (from get_pantry) plus only the "
+                "fields to change: `name`, `kind`, `food_group` (spices, pasta, "
+                "grains, legumes, baking, oils_sauces, tins_jars, dairy_eggs, "
+                "meat_fish, fruit_veg, drinks, unknown), `location` ('fridge', "
+                "'freezer', 'pantry'), `quantity`, `expires` ('YYYY-MM-DD'). "
+                "Fields left out stay as they are; nothing is re-guessed."
+            ),
+            min_length=1,
+        ),
+    ],
+    kitchen: Annotated[str | None, _KITCHEN_FIELD] = None,
+) -> list[dict[str, Any]]:
+    """Change items in place (regroup, move, new quantity) and return the pantry.
+
+    Ids work in any kitchen; `kitchen` only picks which pantry comes back.
+
+    All or nothing: if any id is unknown, nothing is changed and the error
+    names the unknown ids.
+    """
+    logger.info("update_pantry_items: ids=%s", [edit.id for edit in edits])
+    pantry = get_deps().pantry
+    try:
+        update_pantry_items_use_case(
+            {
+                edit.id: {
+                    field: getattr(edit, field)
+                    for field in edit.model_fields_set - {"id"}
+                }
+                for edit in edits
+            },
+            pantry=pantry,
+        )
+    except PantryItemNotFoundError as exc:
+        msg = f"{exc}. Call get_pantry for the current ids."
+        raise ValueError(msg) from exc
+    return to_mcp_pantry(pantry.list_all(kitchen_id=_kitchen_id(kitchen)))

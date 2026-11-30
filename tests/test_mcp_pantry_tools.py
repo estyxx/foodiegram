@@ -5,14 +5,15 @@ from unittest.mock import patch
 import pytest
 from sqlalchemy import Engine
 
-from dispensa.api_models import PantryItemCreate
+from dispensa.api_models import PantryItemCreate, PantryItemEdit
 from dispensa.app.kitchens import add_kitchen, move_to_kitchen
-from dispensa.domain.enums import PantryLocation
+from dispensa.domain.enums import FoodGroup, PantryLocation
 from dispensa.domain.pantry import PantryItem
 from dispensa.mcp_server.pantry_tools import (
     add_pantry_items,
     get_pantry,
     remove_pantry_items,
+    update_pantry_items,
 )
 from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.pantry_db import PantryRepository
@@ -133,3 +134,49 @@ def test_tools_take_a_kitchen_by_name(db_engine: Engine) -> None:
     assert get_pantry() == []
     with pytest.raises(ValueError, match="kitchens are: Home, Mamma e papà"):
         get_pantry(kitchen="Office")
+
+
+def test_update_pantry_items_sets_group_and_keeps_the_rest(
+    pantry: PantryRepository,
+    home_id: int,
+) -> None:
+    """Only the fields named change; the group is set, not re-guessed."""
+    stored = pantry.add(
+        PantryItem(name="za'atar", kind="staple", quantity="1 barattolo"),
+        kitchen_id=home_id,
+    )
+    assert stored.id is not None
+
+    result = update_pantry_items(
+        edits=[
+            PantryItemEdit(
+                id=stored.id,
+                food_group=FoodGroup.SPICES,
+                location=PantryLocation.PANTRY,
+            )
+        ],
+    )
+
+    assert result[0]["food_group"] == "spices"
+    assert result[0]["location"] == "pantry"
+    assert result[0]["quantity"] == "1 barattolo"
+    assert result[0]["name"] == "za'atar"
+
+
+def test_update_pantry_items_is_all_or_nothing(
+    pantry: PantryRepository,
+    home_id: int,
+) -> None:
+    """An unknown id fails the whole call and changes nothing."""
+    stored = pantry.add(PantryItem(name="olio", kind="staple"), kitchen_id=home_id)
+    assert stored.id is not None
+
+    with pytest.raises(ValueError, match=r"not found: 9999.*get_pantry"):
+        update_pantry_items(
+            edits=[
+                PantryItemEdit(id=stored.id, quantity="poco"),
+                PantryItemEdit(id=9999, quantity="tanto"),
+            ],
+        )
+
+    assert pantry.list_all(kitchen_id=home_id)[0].quantity == ""

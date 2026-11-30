@@ -163,7 +163,7 @@ legible.
   subject allow-list.
 - [x] Read tools (`search_recipes`, `get_recipe`, `get_planning_context`) and write
   tools (`add_meal`, `clear_meal`, `set_portions`, `save_recipe`, `update_recipe`,
-  `add`/`remove_pantry_items`), all thin wrappers over the same use-cases the API
+  `add`/`update`/`remove_pantry_items`), all thin wrappers over the same use-cases the API
   calls.
 
 ### Web app and speed
