@@ -4,6 +4,7 @@ import {
   addPantryItem,
   deletePantryItem,
   getPantry,
+  getSettings,
   updatePantryItem,
 } from "../api/client.js";
 import {
@@ -24,6 +25,7 @@ import {
 } from "../lib/swipe.js";
 
 /** @typedef {import("../api/client.js").PantryItem} PantryItem */
+/** @typedef {import("../api/client.js").Kitchen} Kitchen */
 
 const TOAST_MS = 7000;
 const STAPLES = ["olio extravergine", "sale", "pasta", "ceci secchi", "passata di pomodoro"];
@@ -148,12 +150,19 @@ export async function renderPantry(container) {
     swipedId: null,
     /** @type {Toast | null} */
     toast: null,
+    /** @type {Kitchen[]} */
+    kitchens: [],
+    /** @type {number | null} The kitchen on screen; where you are, unless you look elsewhere. */
+    viewingId: null,
   };
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let toastTimer;
 
   try {
-    state.items = await getPantry();
+    const settings = await getSettings();
+    state.kitchens = settings.kitchens;
+    state.viewingId = settings.current_kitchen_id;
+    state.items = await getPantry(state.viewingId);
   } catch {
     container.replaceChildren(stateMsg("Could not load the pantry."));
     return;
@@ -176,7 +185,7 @@ export async function renderPantry(container) {
   /** Reload from the server after an unexpected write failure. */
   async function resync() {
     try {
-      state.items = await getPantry();
+      state.items = await getPantry(state.viewingId);
     } catch {
       // Keep the optimistic view; a later action will retry.
     }
@@ -266,15 +275,19 @@ export async function renderPantry(container) {
     state.items = state.items.filter((row) => row.id !== id);
     state.editId = null;
     state.swipedId = null;
+    const kitchenId = state.viewingId;
     showToast(`${item.name} removed.`, () => {
       state.toast = null;
-      void addPantryItem({
-        name: snapshot.name,
-        kind: snapshot.kind,
-        location: snapshot.location,
-        quantity: snapshot.quantity,
-        expires: snapshot.expires,
-      })
+      void addPantryItem(
+        {
+          name: snapshot.name,
+          kind: snapshot.kind,
+          location: snapshot.location,
+          quantity: snapshot.quantity,
+          expires: snapshot.expires,
+        },
+        kitchenId,
+      )
         .then((created) => {
           state.items = [...state.items, created];
           state.flashId = created.id;
@@ -295,13 +308,16 @@ export async function renderPantry(container) {
       return;
     }
     state.addDraft = { name: "", location: draft.location, quantity: "", expires: "" };
-    void addPantryItem({
-      name,
-      kind: "fresh",
-      location: draft.location,
-      quantity: draft.quantity.trim(),
-      expires: draft.expires || null,
-    })
+    void addPantryItem(
+      {
+        name,
+        kind: "fresh",
+        location: draft.location,
+        quantity: draft.quantity.trim(),
+        expires: draft.expires || null,
+      },
+      state.viewingId,
+    )
       .then((created) => {
         state.items = [...state.items, created];
         state.flashId = created.id;
@@ -319,7 +335,62 @@ export async function renderPantry(container) {
       .catch(resync);
   }
 
+  /**
+   * Look at another kitchen's shelves without changing where you are.
+   * @param {number} kitchenId
+   */
+  async function viewKitchen(kitchenId) {
+    if (kitchenId === state.viewingId) {
+      return;
+    }
+    try {
+      const items = await getPantry(kitchenId);
+      state.viewingId = kitchenId;
+      state.items = items;
+      state.editId = null;
+      state.swipedId = null;
+      state.toast = null;
+    } catch {
+      // Keep the kitchen on screen; the next tap retries.
+    }
+    paint();
+  }
+
   // ---- rendering ----------------------------------------------------------
+
+  /**
+   * Which kitchen is on screen, as chips, plus where you are when that is not
+   * home. Nothing shows while there is only one kitchen.
+   * @returns {HTMLElement | null}
+   */
+  function renderKitchenBar() {
+    if (state.kitchens.length < 2) {
+      return null;
+    }
+    const bar = el("div", "pantry__kitchens");
+    const current = state.kitchens.find((kitchen) => kitchen.is_current);
+    if (current && !current.is_home) {
+      const where = el("p", "pantry__where");
+      where.append(document.createTextNode(`You are at ${current.name}. `));
+      const change = document.createElement("a");
+      change.href = "#settings";
+      change.textContent = "Change";
+      where.append(change);
+      bar.append(where);
+    }
+    const chips = el("div", "pantry__kitchen-chips");
+    chips.setAttribute("role", "group");
+    chips.setAttribute("aria-label", "Kitchen shown");
+    for (const kitchen of state.kitchens) {
+      const chip = el("button", "pantry__kitchen-chip", kitchen.name);
+      chip.setAttribute("type", "button");
+      chip.setAttribute("aria-pressed", String(kitchen.id === state.viewingId));
+      chip.addEventListener("click", () => void viewKitchen(kitchen.id));
+      chips.append(chip);
+    }
+    bar.append(chips);
+    return bar;
+  }
 
   /**
    * @param {PantryItem} item
@@ -857,6 +928,10 @@ export async function renderPantry(container) {
     const intro = el("div", "pantry__intro");
     intro.append(el("h1", "pantry__title", "Pantry"));
     intro.append(el("p", "pantry__summary", summaryLine(state.items, today)));
+    const kitchenBar = renderKitchenBar();
+    if (kitchenBar) {
+      intro.append(kitchenBar);
+    }
     rail.append(intro);
     rail.append(renderAddForm("desktop"));
     const soon = state.items.length > 0 ? renderUseSoon() : null;

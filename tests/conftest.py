@@ -5,6 +5,7 @@ import pytest
 from sqlalchemy import Engine
 from sqlmodel import SQLModel
 
+from dispensa.domain.kitchens import home_kitchen
 from dispensa.domain.models import (
     ExtractedCategoryServing,
     ExtractedRecipe,
@@ -17,6 +18,7 @@ from dispensa.storage.db import (
     create_db_engine,
     truncate_all_tables,
 )
+from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.maintenance import ensure_database
 from dispensa.storage.migrations_runner import stamp_head
 
@@ -135,6 +137,12 @@ def db_engine(postgres_engine: Engine) -> Engine:
     truncate_all_tables(postgres_engine)
     _seed_targets(postgres_engine)
     return postgres_engine
+
+
+@pytest.fixture
+def home_id(db_engine: Engine) -> int:
+    """Return the id of the home kitchen in the clean test database."""
+    return home_kitchen(KitchenRepository(db_engine).list_all()).id
 
 
 @pytest.fixture

@@ -325,6 +325,42 @@ class PantryItemOut(BaseModel):
     expires: date | None
 
 
+class KitchenOut(BaseModel):
+    """A kitchen in API responses, with whether the owner is in it now."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    name: str
+    is_home: bool
+    is_current: bool
+
+
+class KitchenCreate(BaseModel):
+    """POST body to add a kitchen, or PATCH body to rename one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+
+
+class SettingsOut(BaseModel):
+    """The owner's preferences: where they are now, and every kitchen."""
+
+    model_config = ConfigDict(frozen=True)
+
+    current_kitchen_id: int
+    kitchens: list[KitchenOut]
+
+
+class SettingsUpdate(BaseModel):
+    """PATCH body for settings; only the fields set are applied."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    current_kitchen_id: int | None = None
+
+
 class PantryItemCreate(BaseModel):
     """POST body to add a pantry item."""
 

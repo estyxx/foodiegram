@@ -27,10 +27,12 @@ from dispensa.instagram import CaptionFetch, CaptionOutcome
 from dispensa.storage.batches_db import BatchRepository
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
 from dispensa.storage.extractions_db import ExtractionRepository
+from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.pantry_db import PantryRepository
 from dispensa.storage.pending_db import PendingLinkRepository
 from dispensa.storage.plans_db import PlanRepository
 from dispensa.storage.recipes_db import RecipeRepository
+from dispensa.storage.settings_db import SettingsRepository
 from dispensa.storage.targets_db import TargetRepository
 from dispensa.storage.user_state_db import UserStateRepository
 
@@ -74,6 +76,8 @@ def _make_deps(engine: Engine) -> Deps:
         user_state=UserStateRepository(engine),
         plans=PlanRepository(engine),
         pantry=PantryRepository(engine),
+        kitchens=KitchenRepository(engine),
+        settings=SettingsRepository(engine),
         targets=TargetRepository(engine),
         exercise_log=ExerciseLogRepository(engine),
         pending=PendingLinkRepository(engine),
@@ -1399,3 +1403,94 @@ _LIST_FIELDS = (
     "style_tags",
     "prep_style",
 )
+
+
+def _add_kitchen(client: TestClient, name: str) -> int:
+    """Add a kitchen through the API and return its id."""
+    body = client.post("/api/kitchens", json={"name": name}).json()
+    return int(next(k["id"] for k in body["kitchens"] if k["name"] == name))
+
+
+def test_settings_start_at_home(client: TestClient) -> None:
+    """A fresh install has one kitchen, Home, and you are in it."""
+    body = client.get("/api/settings").json()
+
+    assert [(k["name"], k["is_home"], k["is_current"]) for k in body["kitchens"]] == [
+        ("Home", True, True),
+    ]
+    assert body["current_kitchen_id"] == body["kitchens"][0]["id"]
+
+
+def test_pantry_follows_the_kitchen_you_are_in(client: TestClient) -> None:
+    """Away from home, the pantry lists and adds there; home stays as it was."""
+    home_id = client.get("/api/settings").json()["current_kitchen_id"]
+    client.post("/api/pantry", json={"name": "olio", "kind": "staple"})
+    parents_id = _add_kitchen(client, "Mamma e papà")
+
+    switched = client.patch("/api/settings", json={"current_kitchen_id": parents_id})
+    client.post("/api/pantry", json={"name": "caffè", "kind": "staple"})
+
+    assert switched.json()["current_kitchen_id"] == parents_id
+    assert [i["name"] for i in client.get("/api/pantry").json()] == ["caffè"]
+    home = client.get(f"/api/pantry?kitchen_id={home_id}").json()
+    assert [i["name"] for i in home] == ["olio"]
+
+
+def test_shopping_list_subtracts_the_home_pantry_even_away(
+    client: TestClient,
+    deps: Deps,
+) -> None:
+    """While you are away, the list still counts what is at home."""
+    deps.recipes.save(_fish_recipe("F1"))
+    client.post(
+        f"/api/plans/{_MONDAY}/meals",
+        json={"day": _MONDAY, "meal": "lunch", "recipe_code": "F1"},
+    )
+    client.post("/api/pantry", json={"name": "salmon", "kind": "fresh"})
+    parents_id = _add_kitchen(client, "Mamma e papà")
+    client.patch("/api/settings", json={"current_kitchen_id": parents_id})
+    client.post("/api/pantry", json={"name": "eggs", "kind": "fresh"})
+
+    groups = client.get(f"/api/plans/{_MONDAY}/shopping-list").json()
+
+    names = {item["name"] for group in groups for item in group["items"]}
+    assert "salmon" not in names
+    assert "egg" in names
+
+
+def test_kitchen_names_are_unique_and_home_stays(client: TestClient) -> None:
+    """A repeated name or removing Home is refused; an unknown kitchen is 404."""
+    home_id = client.get("/api/settings").json()["current_kitchen_id"]
+    _add_kitchen(client, "Mamma e papà")
+
+    clash = client.post("/api/kitchens", json={"name": "mamma e papà"})
+    no_home = client.delete(f"/api/kitchens/{home_id}")
+    missing = client.patch("/api/settings", json={"current_kitchen_id": 9999})
+
+    assert clash.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    assert no_home.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    assert missing.status_code == HTTPStatus.NOT_FOUND
+
+
+def test_removing_a_kitchen_moves_its_items_home(client: TestClient) -> None:
+    """Nothing is lost: the items go home, and so do you."""
+    parents_id = _add_kitchen(client, "Mamma e papà")
+    client.patch("/api/settings", json={"current_kitchen_id": parents_id})
+    client.post("/api/pantry", json={"name": "caffè", "kind": "staple"})
+
+    body = client.delete(f"/api/kitchens/{parents_id}").json()
+
+    assert [k["name"] for k in body["kitchens"]] == ["Home"]
+    assert body["kitchens"][0]["is_current"] is True
+    assert [i["name"] for i in client.get("/api/pantry").json()] == ["caffè"]
+
+
+def test_renaming_a_kitchen(client: TestClient) -> None:
+    """A kitchen can be renamed; Home can be too."""
+    parents_id = _add_kitchen(client, "Parents")
+
+    body = client.patch(
+        f"/api/kitchens/{parents_id}", json={"name": "Mamma e papà"}
+    ).json()
+
+    assert [k["name"] for k in body["kitchens"]] == ["Home", "Mamma e papà"]

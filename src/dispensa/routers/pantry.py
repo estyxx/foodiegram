@@ -2,9 +2,10 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
 from dispensa.api_models import PantryItemCreate, PantryItemOut, PantryItemUpdate
+from dispensa.app.kitchens import resolve_kitchen
 from dispensa.app.pantry import add_pantry_items, remove_pantry_items, update_pantry_item
-from dispensa.deps import DepsDep
-from dispensa.domain.errors import PantryItemNotFoundError
+from dispensa.deps import Deps, DepsDep
+from dispensa.domain.errors import KitchenNotFoundError, PantryItemNotFoundError
 from dispensa.domain.pantry import PantryItem
 
 router = APIRouter(prefix="/api/pantry")
@@ -22,15 +23,34 @@ def _to_out(item: PantryItem) -> PantryItemOut:
     )
 
 
+def _kitchen_id(kitchen_id: int | None, deps: Deps) -> int:
+    """Resolve the kitchen a request means (where the owner is, by default)."""
+    try:
+        return resolve_kitchen(
+            kitchen_id, kitchens=deps.kitchens, settings=deps.settings
+        ).id
+    except KitchenNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @router.get("")
-async def list_pantry(deps: DepsDep) -> list[PantryItemOut]:
-    """Return every pantry item, ordered by name."""
-    return [_to_out(item) for item in deps.pantry.list_all()]
+async def list_pantry(
+    deps: DepsDep, kitchen_id: int | None = None
+) -> list[PantryItemOut]:
+    """Return one kitchen's items by name: where the owner is, unless named."""
+    return [
+        _to_out(item)
+        for item in deps.pantry.list_all(kitchen_id=_kitchen_id(kitchen_id, deps))
+    ]
 
 
 @router.post("", status_code=201)
-async def create_pantry_item(body: PantryItemCreate, deps: DepsDep) -> PantryItemOut:
-    """Add a pantry item and return it with its assigned id."""
+async def create_pantry_item(
+    body: PantryItemCreate,
+    deps: DepsDep,
+    kitchen_id: int | None = None,
+) -> PantryItemOut:
+    """Add an item to a kitchen (where the owner is, unless named)."""
     (item,) = add_pantry_items(
         [
             PantryItem(
@@ -41,6 +61,7 @@ async def create_pantry_item(body: PantryItemCreate, deps: DepsDep) -> PantryIte
                 expires=body.expires,
             ),
         ],
+        kitchen_id=_kitchen_id(kitchen_id, deps),
         pantry=deps.pantry,
     )
     return _to_out(item)
@@ -65,7 +86,10 @@ async def update_pantry(
 async def delete_pantry_item(item_id: int, deps: DepsDep) -> Response:
     """Delete a pantry item; 404 if it does not exist."""
     try:
-        remove_pantry_items([item_id], pantry=deps.pantry)
+        # The id finds the item in any kitchen; the kitchen only shapes the reply.
+        remove_pantry_items(
+            [item_id], kitchen_id=_kitchen_id(None, deps), pantry=deps.pantry
+        )
     except PantryItemNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return Response(status_code=204)

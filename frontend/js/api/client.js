@@ -407,21 +407,92 @@ export async function getShoppingList(weekStart) {
  */
 
 /**
+ * One kitchen's pantry: where you are now, unless a kitchen is named.
+ * @param {number | null} [kitchenId]
  * @returns {Promise<PantryItem[]>}
  */
-export async function getPantry() {
-  return /** @type {PantryItem[]} */ (await apiFetch("/pantry"));
+export async function getPantry(kitchenId) {
+  const query = kitchenId == null ? "" : `?kitchen_id=${kitchenId}`;
+  return /** @type {PantryItem[]} */ (await apiFetch(`/pantry${query}`));
 }
 
 /**
- * Add a pantry item.
+ * Add a pantry item to a kitchen (where you are now, unless one is named).
  * @param {{ name: string, kind: string, location: string, quantity: string, expires: string | null }} item
+ * @param {number | null} [kitchenId]
  * @returns {Promise<PantryItem>}
  */
-export async function addPantryItem(item) {
+export async function addPantryItem(item, kitchenId) {
+  const query = kitchenId == null ? "" : `?kitchen_id=${kitchenId}`;
   return /** @type {PantryItem} */ (
-    await apiFetch("/pantry", { method: "POST", body: JSON.stringify(item) })
+    await apiFetch(`/pantry${query}`, { method: "POST", body: JSON.stringify(item) })
   );
+}
+
+/**
+ * @typedef {object} Kitchen
+ * @property {number} id
+ * @property {string} name
+ * @property {boolean} is_home
+ * @property {boolean} is_current Whether you are in it now.
+ */
+
+/**
+ * @typedef {object} Settings
+ * @property {number} current_kitchen_id
+ * @property {Kitchen[]} kitchens Home first, then by name.
+ */
+
+/**
+ * Where you are now and every kitchen you can switch to.
+ * @returns {Promise<Settings>}
+ */
+export async function getSettings() {
+  return /** @type {Settings} */ (await apiFetch("/settings"));
+}
+
+/**
+ * Say which kitchen you are in; it stays until you switch back.
+ * @param {number} kitchenId
+ * @returns {Promise<Settings>}
+ */
+export async function setCurrentKitchen(kitchenId) {
+  return /** @type {Settings} */ (
+    await apiFetch("/settings", {
+      method: "PATCH",
+      body: JSON.stringify({ current_kitchen_id: kitchenId }),
+    })
+  );
+}
+
+/**
+ * @param {string} name
+ * @returns {Promise<Settings>}
+ */
+export async function addKitchen(name) {
+  return /** @type {Settings} */ (
+    await apiFetch("/kitchens", { method: "POST", body: JSON.stringify({ name }) })
+  );
+}
+
+/**
+ * @param {number} id
+ * @param {string} name
+ * @returns {Promise<Settings>}
+ */
+export async function renameKitchen(id, name) {
+  return /** @type {Settings} */ (
+    await apiFetch(`/kitchens/${id}`, { method: "PATCH", body: JSON.stringify({ name }) })
+  );
+}
+
+/**
+ * Remove a kitchen; whatever it held moves to Home.
+ * @param {number} id
+ * @returns {Promise<Settings>}
+ */
+export async function removeKitchen(id) {
+  return /** @type {Settings} */ (await apiFetch(`/kitchens/${id}`, { method: "DELETE" }));
 }
 
 /**

@@ -189,6 +189,11 @@ legible.
 - [x] Installable PWA: manifest, icons, service worker for the app shell and the current
   shopping list.
 - [x] Diet-pyramid targets with optional ceilings (plant floors, animal ceilings).
+- [x] Kitchens (D58): a pantry per place (Home, and somewhere you stay, such as your
+  parents' house). A Settings page (`#settings`, under More and the account menu) adds,
+  renames and removes kitchens and sets "Where I am"; it stays until switched back by
+  hand. The pantry page opens on that kitchen and can show another; Claude's pantry
+  tools follow it (or take a kitchen by name); the shopping list always subtracts Home.
 
 ### Editing and manual recipes (in progress)
 
@@ -504,6 +509,7 @@ earlier entry is kept and marked, because the reasoning still matters.
 | D55 | The full caption is pasted per post, not scraped; one paste per queue item replaces the whole export. |
 | D56 | Extraction runs from the app against Neon (the queue flow), reversing the earlier local-only rule; the recipe is born on import. |
 | D57 | The server reads a queued link's caption from the public post, anonymously (yt-dlp, then instaloader), once and without waiting out rate limits; a refusal falls back to the pasted caption. No account is involved, so this does not reopen D45 (which dropped scripting the flagged, logged-in account); it supersedes D55's "pasted, not scraped" for the routine case. |
+| D58 | A pantry belongs to a kitchen; "where I am" is one server-side setting, switched by hand, no end date. The pantry page and Claude follow it; the shopping list always subtracts Home. Removing a kitchen moves its items to Home. Settings are one row until Identity makes them per user. |
 
 ## Reference
 

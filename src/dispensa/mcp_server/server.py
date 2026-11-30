@@ -4,6 +4,7 @@ from typing import Annotated, Any
 
 from pydantic import Field, ValidationError
 
+from dispensa.app.kitchens import where_am_i
 from dispensa.app.plan_week import build_planning_context
 from dispensa.app.search_recipes import search_recipes_for_planning
 from dispensa.domain.enums import MedCategory
@@ -77,7 +78,8 @@ def search_recipes(
     each including `code`, title, dish_type, meal_type, cuisine_type, difficulty,
     mediterranean_categories (what it adds to the weekly balance), proteins,
     total_time, score, is_favorite, post_url, and `pantry_have` /
-    `pantry_missing` (how many ingredient lines the pantry covers). To open one
+    `pantry_missing` (how many ingredient lines the pantry of the kitchen the
+    user is in now covers). To open one
     shortlisted result, call `get_recipe` with that result's `code`.
     """
     logger.info(
@@ -97,6 +99,7 @@ def search_recipes(
     hits = search_recipes_for_planning(
         recipes=deps.recipes,
         pantry=deps.pantry,
+        kitchen_id=where_am_i(kitchens=deps.kitchens, settings=deps.settings).id,
         client=get_openai_client(),
         query=query,
         category=wanted,
@@ -138,7 +141,8 @@ def get_planning_context(
     each category `target` with an under/ok/over `state`, the `oily_fish`
     tally, `suggestions` of recipes that would fill each under-target category
     (slim views — call `get_recipe` for the full recipe), the weekly `targets`,
-    the current `pantry` contents, and the user's `favourite_codes`. Call this
+    the `pantry` of the kitchen the user is in now, and the user's
+    `favourite_codes`. Call this
     once at the start of a planning session; add_meal, clear_meal and
     set_portions each return the fresh week, so there is no need to call this
     again after a change.
@@ -158,6 +162,7 @@ def get_planning_context(
             plans=deps.plans,
             targets=deps.targets,
             pantry=deps.pantry,
+            kitchen_id=where_am_i(kitchens=deps.kitchens, settings=deps.settings).id,
             user_state=deps.user_state,
         )
     except ValidationError as exc:

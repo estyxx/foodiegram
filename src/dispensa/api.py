@@ -26,6 +26,7 @@ from dispensa.deps import (
 from dispensa.routers import (
     exercise_log,
     instagram,
+    kitchens,
     meta,
     pantry,
     plans,
@@ -127,6 +128,7 @@ def create_app(
     app.include_router(recipes.router)
     app.include_router(plans.router)
     app.include_router(pantry.router)
+    app.include_router(kitchens.router)
     app.include_router(targets.router)
     app.include_router(meta.router)
     app.include_router(exercise_log.router)

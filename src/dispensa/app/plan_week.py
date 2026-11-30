@@ -113,9 +113,12 @@ def build_planning_context(
     plans: PlanRepository,
     targets: TargetRepository,
     pantry: PantryRepository,
+    kitchen_id: int,
     user_state: UserStateRepository,
 ) -> PlanningContext:
     """Assemble the plan, balance, gaps, targets, pantry and favourites for a week.
+
+    The pantry is the one kitchen given (where the owner is now, for Claude).
 
     Raises pydantic ValidationError if week_start is not a Monday.
     """
@@ -129,7 +132,7 @@ def build_planning_context(
     return PlanningContext(
         week=view,
         targets=tuple(targets.list_all()),
-        pantry=tuple(pantry.list_all()),
+        pantry=tuple(pantry.list_all(kitchen_id=kitchen_id)),
         favourite_codes=tuple(sorted(user_state.all_favorites())),
     )
 
@@ -140,9 +143,15 @@ def build_shopping_list(
     recipes: RecipeRepository,
     plans: PlanRepository,
     pantry: PantryRepository,
+    kitchen_id: int,
     aisles: Mapping[str, str],
 ) -> list[AisleGroup]:
-    """Build the week's aisle-grouped shopping list of not-in-pantry items."""
+    """Build the week's aisle-grouped shopping list of not-in-pantry items.
+
+    Only the given kitchen's pantry is subtracted (Home, from the web).
+    """
     plan = plans.get(week_start) or WeekPlan(week_start=week_start)
     recipe_map = {recipe.code: recipe for recipe in recipes.list_all()}
-    return shopping_list(plan, recipe_map, pantry.list_all(), aisles)
+    return shopping_list(
+        plan, recipe_map, pantry.list_all(kitchen_id=kitchen_id), aisles
+    )

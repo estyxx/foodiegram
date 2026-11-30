@@ -14,10 +14,12 @@ from dispensa.settings import Settings
 from dispensa.storage.batches_db import BatchRepository
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
 from dispensa.storage.extractions_db import ExtractionRepository
+from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.pantry_db import PantryRepository
 from dispensa.storage.pending_db import PendingLinkRepository
 from dispensa.storage.plans_db import PlanRepository
 from dispensa.storage.recipes_db import RecipeRepository
+from dispensa.storage.settings_db import SettingsRepository
 from dispensa.storage.targets_db import TargetRepository
 from dispensa.storage.user_state_db import UserStateRepository
 
@@ -75,6 +77,8 @@ def _client(
             user_state=UserStateRepository(db_engine),
             plans=PlanRepository(db_engine),
             pantry=PantryRepository(db_engine),
+            kitchens=KitchenRepository(db_engine),
+            settings=SettingsRepository(db_engine),
             targets=TargetRepository(db_engine),
             exercise_log=ExerciseLogRepository(db_engine),
             pending=PendingLinkRepository(db_engine),

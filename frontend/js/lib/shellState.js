@@ -73,4 +73,4 @@ export function navRouteFor(name) {
 }
 
 /** Routes that live under "More" on the phone. */
-export const MORE_ROUTES = new Set(["queue", "favourites"]);
+export const MORE_ROUTES = new Set(["queue", "favourites", "settings"]);

@@ -38,6 +38,10 @@ class PantryItemNotFoundError(DispensaError):
     """Raised when a write names a pantry item id that is not stored."""
 
 
+class KitchenNotFoundError(DispensaError):
+    """Raised when a write names a kitchen that is not stored."""
+
+
 class PendingLinkNotFoundError(DispensaError):
     """A capture-queue link was referenced by a code that is not queued."""
 

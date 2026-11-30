@@ -23,7 +23,7 @@ def update_pantry_item(
     Moving an item between sections is a location change. Raises
     PantryItemNotFoundError for an unknown id, before anything is written.
     """
-    existing = next((item for item in pantry.list_all() if item.id == item_id), None)
+    existing = pantry.get(item_id)
     if existing is None:
         msg = f"Pantry item id {item_id} not found"
         raise PantryItemNotFoundError(msg)
@@ -38,25 +38,28 @@ def update_pantry_item(
 def add_pantry_items(
     items: Sequence[PantryItem],
     *,
+    kitchen_id: int,
     pantry: PantryRepository,
 ) -> list[PantryItem]:
-    """Store each item and return the saved items with their assigned ids."""
-    saved = [pantry.add(item) for item in items]
-    logger.info("Added %d pantry item(s)", len(saved))
+    """Store each item in a kitchen and return them with their assigned ids."""
+    saved = [pantry.add(item, kitchen_id=kitchen_id) for item in items]
+    logger.info("Added %d pantry item(s) to kitchen %d", len(saved), kitchen_id)
     return saved
 
 
 def remove_pantry_items(
     item_ids: Sequence[int],
     *,
+    kitchen_id: int,
     pantry: PantryRepository,
 ) -> list[PantryItem]:
-    """Delete the items by id, all or nothing; return the pantry afterwards.
+    """Delete the items by id, all or nothing; return that kitchen afterwards.
 
-    Raises PantryItemNotFoundError naming every unknown id before anything is
-    deleted, so a half-applied removal never has to be untangled.
+    Ids are found in any kitchen. Raises PantryItemNotFoundError naming every
+    unknown id before anything is deleted, so a half-applied removal never has
+    to be untangled.
     """
-    stored = {item.id for item in pantry.list_all()}
+    stored = pantry.ids_everywhere()
     unknown = sorted(set(item_ids) - stored)
     if unknown:
         msg = f"Pantry item id(s) not found: {', '.join(map(str, unknown))}"
@@ -64,4 +67,4 @@ def remove_pantry_items(
     for item_id in dict.fromkeys(item_ids):
         pantry.delete(item_id)
     logger.info("Removed %d pantry item(s)", len(set(item_ids)))
-    return pantry.list_all()
+    return pantry.list_all(kitchen_id=kitchen_id)

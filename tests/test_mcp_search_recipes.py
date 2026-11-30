@@ -7,16 +7,19 @@ from sqlalchemy import Engine
 from dispensa.ai.embeddings import EMBEDDING_MODEL
 from dispensa.deps import Deps
 from dispensa.domain.enums import Difficulty, MedCategory
+from dispensa.domain.kitchens import home_kitchen
 from dispensa.domain.models import CategoryServing, Recipe
 from dispensa.domain.pantry import PantryItem
 from dispensa.mcp_server.server import search_recipes
 from dispensa.storage.batches_db import BatchRepository
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
 from dispensa.storage.extractions_db import ExtractionRepository
+from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.pantry_db import PantryRepository
 from dispensa.storage.pending_db import PendingLinkRepository
 from dispensa.storage.plans_db import PlanRepository
 from dispensa.storage.recipes_db import RecipeRepository
+from dispensa.storage.settings_db import SettingsRepository
 from dispensa.storage.targets_db import TargetRepository
 from dispensa.storage.user_state_db import UserStateRepository
 
@@ -38,6 +41,8 @@ def deps(db_engine: Engine) -> Generator[Deps]:
         user_state=UserStateRepository(db_engine),
         plans=PlanRepository(db_engine),
         pantry=PantryRepository(db_engine),
+        kitchens=KitchenRepository(db_engine),
+        settings=SettingsRepository(db_engine),
         targets=TargetRepository(db_engine),
         exercise_log=ExerciseLogRepository(db_engine),
         pending=PendingLinkRepository(db_engine),
@@ -90,7 +95,10 @@ def test_hits_carry_balance_fields_and_pantry_counts(deps: Deps) -> None:
         category=MedCategory.LEGUMES,
         ingredients=("200 g ceci", "160 g pasta", "sale"),
     )
-    deps.pantry.add(PantryItem(name="chickpeas", kind="staple"))
+    deps.pantry.add(
+        PantryItem(name="chickpeas", kind="staple"),
+        kitchen_id=home_kitchen(deps.kitchens.list_all()).id,
+    )
     deps.user_state.set_favorite("LEG1", is_favorite=True)
 
     (hit,) = search_recipes(query="pasta e ceci")
@@ -134,7 +142,10 @@ def test_pantry_only_filters_before_the_limit(deps: Deps) -> None:
         category=MedCategory.EGGS,
         ingredients=("2 uova", "sale"),
     )
-    deps.pantry.add(PantryItem(name="uova", kind="fresh"))
+    deps.pantry.add(
+        PantryItem(name="uova", kind="fresh"),
+        kitchen_id=home_kitchen(deps.kitchens.list_all()).id,
+    )
 
     hits = search_recipes(query="cena", pantry_only=True, limit=1)
 

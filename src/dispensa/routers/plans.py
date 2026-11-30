@@ -18,6 +18,7 @@ from dispensa.api_models import (
     RecipeSummary,
     ShoppingItemOut,
 )
+from dispensa.app.kitchens import home
 from dispensa.app.plan_meals import add_meal, move_meal, replace_meal
 from dispensa.app.plan_week import (
     WeekPlanView,
@@ -209,6 +210,8 @@ async def get_shopping_list(week_start: date, deps: DepsDep) -> list[AisleGroupO
             recipes=deps.recipes,
             plans=deps.plans,
             pantry=deps.pantry,
+            # The list subtracts the home pantry, even while the owner is away.
+            kitchen_id=home(kitchens=deps.kitchens).id,
             aisles=_load_aisles(),
         )
     except ValidationError as exc:

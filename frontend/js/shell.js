@@ -253,10 +253,14 @@ function wireNavigation() {
   }
 
   const pill = byId("account-pill");
-  byId("account-menu").addEventListener("toggle", (event) => {
+  const menu = byId("account-menu");
+  menu.addEventListener("toggle", (event) => {
     const isOpen = /** @type {ToggleEvent} */ (event).newState === "open";
     pill.setAttribute("aria-expanded", String(isOpen));
   });
+  for (const link of menu.querySelectorAll("a")) {
+    link.addEventListener("click", () => menu.hidePopover());
+  }
 
   const shop = `#shop/${mondayOf(new Date())}`;
   for (const link of document.querySelectorAll("[data-shop-link]")) {

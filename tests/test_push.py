@@ -3,8 +3,10 @@ from sqlalchemy import Engine
 from dispensa.app.push import push_recipes
 from dispensa.domain.editing import apply_push
 from dispensa.domain.enums import MedCategory, RecipeSource
+from dispensa.domain.kitchens import home_kitchen
 from dispensa.domain.models import CategoryServing, Recipe
 from dispensa.domain.pantry import PantryItem
+from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.pantry_db import PantryRepository
 from dispensa.storage.recipes_db import RecipeRepository
 
@@ -113,7 +115,8 @@ def test_push_never_touches_manual_recipes_or_other_tables(
     target.save(_recipe("m-own-1", title="My own", source=RecipeSource.MANUAL))
     target.save(_recipe("CCC333", title="Only on target"))
     pantry = PantryRepository(target_engine)
-    pantry.add(PantryItem(name="ceci", kind="staple"))
+    home_id = home_kitchen(KitchenRepository(target_engine).list_all()).id
+    pantry.add(PantryItem(name="ceci", kind="staple"), kitchen_id=home_id)
     source.save(_recipe("DDD444", title="New"))
 
     report = push_recipes(source=source, target=target, dry_run=False)
@@ -124,7 +127,7 @@ def test_push_never_touches_manual_recipes_or_other_tables(
     assert manual is not None
     assert manual.title == "My own"
     assert target.get("CCC333") is not None
-    assert len(pantry.list_all()) == 1
+    assert len(pantry.list_all(kitchen_id=home_id)) == 1
 
 
 def test_push_dry_run_writes_nothing(

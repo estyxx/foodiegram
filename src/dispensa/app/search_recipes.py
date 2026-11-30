@@ -72,6 +72,7 @@ def search_recipes_for_planning(
     *,
     recipes: RecipeRepository,
     pantry: PantryRepository,
+    kitchen_id: int,
     client: OpenAI,
     query: str,
     category: MedCategory | None,
@@ -85,7 +86,7 @@ def search_recipes_for_planning(
     applied, so the shortlist is still full when enough recipes qualify; an
     empty pantry therefore yields no hits.
     """
-    stock = pantry.list_all()
+    stock = pantry.list_all(kitchen_id=kitchen_id)
     ranked = search_recipes_semantic(
         recipes=recipes,
         client=client,

@@ -35,6 +35,7 @@ def _recipe(code: str, *, category: MedCategory) -> Recipe:
 
 def test_planning_context_bundles_plan_targets_pantry_favourites(
     db_engine: Engine,
+    home_id: int,
 ) -> None:
     """One call returns meals (with titles), targets, pantry, favourites and balance."""
     recipes = RecipeRepository(db_engine)
@@ -52,7 +53,7 @@ def test_planning_context_bundles_plan_targets_pantry_favourites(
         recipe_code="FISH1",
         portions=2,
     )
-    pantry.add(PantryItem(name="olive oil", kind="staple"))
+    pantry.add(PantryItem(name="olive oil", kind="staple"), kitchen_id=home_id)
     user_state.set_favorite("LEG1", is_favorite=True)
 
     context = build_planning_context(
@@ -61,6 +62,7 @@ def test_planning_context_bundles_plan_targets_pantry_favourites(
         plans=plans,
         targets=targets,
         pantry=pantry,
+        kitchen_id=home_id,
         user_state=user_state,
     )
 
@@ -73,7 +75,7 @@ def test_planning_context_bundles_plan_targets_pantry_favourites(
     assert fish.planned == 1.0
 
 
-def test_planning_context_rejects_a_non_monday(db_engine: Engine) -> None:
+def test_planning_context_rejects_a_non_monday(db_engine: Engine, home_id: int) -> None:
     """A non-Monday week_start raises, matching build_week_plan_view."""
     with pytest.raises(ValidationError):
         build_planning_context(
@@ -82,5 +84,6 @@ def test_planning_context_rejects_a_non_monday(db_engine: Engine) -> None:
             plans=PlanRepository(db_engine),
             targets=TargetRepository(db_engine),
             pantry=PantryRepository(db_engine),
+            kitchen_id=home_id,
             user_state=UserStateRepository(db_engine),
         )

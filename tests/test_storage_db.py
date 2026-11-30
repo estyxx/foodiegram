@@ -531,7 +531,9 @@ def test_init_db_backfills_a_missing_target_and_keeps_edits(engine: Engine) -> N
     assert MedCategory.PLANT_PROTEIN in by_category
 
 
-def test_pantry_item_round_trips_location_and_quantity(engine: Engine) -> None:
+def test_pantry_item_round_trips_location_and_quantity(
+    engine: Engine, home_id: int
+) -> None:
     """D31 fields survive a save and read."""
     repo = PantryRepository(engine)
     item = PantryItem(
@@ -541,19 +543,27 @@ def test_pantry_item_round_trips_location_and_quantity(engine: Engine) -> None:
         quantity="1 busta",
     )
 
-    saved = repo.add(item)
+    saved = repo.add(item, kitchen_id=home_id)
 
-    assert repo.list_all() == [item.model_copy(update={"id": saved.id})]
+    assert repo.list_all(kitchen_id=home_id) == [
+        item.model_copy(update={"id": saved.id})
+    ]
 
 
-def test_pre_d31_pantry_row_reads_as_unknown_location(engine: Engine) -> None:
+def test_pre_d31_pantry_row_reads_as_unknown_location(
+    engine: Engine, home_id: int
+) -> None:
     """A row stored before location/quantity existed reads back as unknown / ''."""
     with engine.begin() as conn:
         conn.execute(
-            text("INSERT INTO pantry_items (name, kind) VALUES ('sale', 'staple')")
+            text(
+                "INSERT INTO pantry_items (kitchen_id, name, kind) "
+                "VALUES (:kitchen, 'sale', 'staple')",
+            ),
+            {"kitchen": home_id},
         )
 
-    (item,) = PantryRepository(engine).list_all()
+    (item,) = PantryRepository(engine).list_all(kitchen_id=home_id)
 
     assert item.location is PantryLocation.UNKNOWN
     assert item.quantity == ""

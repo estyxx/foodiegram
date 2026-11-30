@@ -128,12 +128,38 @@ class PlannedMealRow(SQLModel, table=True):
     portions: int = 2
 
 
+class KitchenRow(SQLModel, table=True):
+    """A place whose cupboards the pantry tracks; exactly one is home."""
+
+    __tablename__ = "kitchens"
+
+    id: int | None = Field(default=None, primary_key=True)
+    name: str = Field(unique=True)
+    is_home: bool = False
+
+
+class UserSettingsRow(SQLModel, table=True):
+    """The owner's preferences: one row, id 1, until per-user accounts exist."""
+
+    __tablename__ = "user_settings"
+
+    id: int = Field(default=1, primary_key=True)
+    # Removing the kitchen you are in sends you back home (NULL means Home).
+    current_kitchen_id: int | None = Field(
+        default=None,
+        foreign_key="kitchens.id",
+        ondelete="SET NULL",
+    )
+
+
 class PantryItemRow(SQLModel, table=True):
     """A pantry entry: name + staple/fresh + location, quantity, optional expiry."""
 
     __tablename__ = "pantry_items"
 
     id: int | None = Field(default=None, primary_key=True)
+    # Which kitchen holds it; a kitchen is emptied into Home before it is removed.
+    kitchen_id: int = Field(foreign_key="kitchens.id")
     name: str
     kind: str
     # Nullable: rows from before D31 have neither; read back as unknown / "".

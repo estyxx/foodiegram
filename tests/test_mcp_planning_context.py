@@ -6,16 +6,19 @@ from sqlalchemy import Engine
 
 from dispensa.deps import Deps
 from dispensa.domain.enums import MedCategory
+from dispensa.domain.kitchens import home_kitchen
 from dispensa.domain.models import CategoryServing, Recipe
 from dispensa.domain.pantry import PantryItem
 from dispensa.mcp_server.server import get_planning_context
 from dispensa.storage.batches_db import BatchRepository
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
 from dispensa.storage.extractions_db import ExtractionRepository
+from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.pantry_db import PantryRepository
 from dispensa.storage.pending_db import PendingLinkRepository
 from dispensa.storage.plans_db import PlanRepository
 from dispensa.storage.recipes_db import RecipeRepository
+from dispensa.storage.settings_db import SettingsRepository
 from dispensa.storage.targets_db import TargetRepository
 from dispensa.storage.user_state_db import UserStateRepository
 
@@ -31,6 +34,8 @@ def _deps(engine: Engine) -> Deps:
         user_state=UserStateRepository(engine),
         plans=PlanRepository(engine),
         pantry=PantryRepository(engine),
+        kitchens=KitchenRepository(engine),
+        settings=SettingsRepository(engine),
         targets=TargetRepository(engine),
         exercise_log=ExerciseLogRepository(engine),
         pending=PendingLinkRepository(engine),
@@ -64,7 +69,10 @@ def test_get_planning_context_returns_one_payload(engine: Engine) -> None:
         recipe_code="FISH1",
         portions=2,
     )
-    deps.pantry.add(PantryItem(name="olive oil", kind="staple"))
+    deps.pantry.add(
+        PantryItem(name="olive oil", kind="staple"),
+        kitchen_id=home_kitchen(deps.kitchens.list_all()).id,
+    )
     deps.user_state.set_favorite("LEG1", is_favorite=True)
 
     with patch("dispensa.mcp_server.server.get_deps", return_value=deps):

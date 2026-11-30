@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from sqlmodel import select
+from sqlmodel import col, select
 
 from dispensa.domain.enums import PantryLocation
 from dispensa.domain.pantry import PantryItem
@@ -32,16 +32,36 @@ class PantryRepository:
         """Bind the repository to a database engine."""
         self._engine = engine
 
-    def list_all(self) -> list[PantryItem]:
-        """Return every pantry item, ordered by name."""
+    def list_all(self, *, kitchen_id: int) -> list[PantryItem]:
+        """Return the pantry items of one kitchen, ordered by name."""
         with get_session(self._engine) as session:
-            rows = session.exec(select(PantryItemRow).order_by(PantryItemRow.name)).all()
+            rows = session.exec(
+                select(PantryItemRow)
+                .where(col(PantryItemRow.kitchen_id) == kitchen_id)
+                .order_by(col(PantryItemRow.name)),
+            ).all()
             return [_to_item(row) for row in rows]
 
-    def add(self, item: PantryItem) -> PantryItem:
-        """Insert a pantry item and return it with its assigned id."""
+    def ids_everywhere(self) -> set[int]:
+        """Return the id of every stored item, whatever kitchen holds it."""
+        with get_session(self._engine) as session:
+            return {
+                item_id
+                for item_id in session.exec(select(PantryItemRow.id)).all()
+                if item_id is not None
+            }
+
+    def get(self, item_id: int) -> PantryItem | None:
+        """Return one item by id, from any kitchen, or None."""
+        with get_session(self._engine) as session:
+            row = session.get(PantryItemRow, item_id)
+            return None if row is None else _to_item(row)
+
+    def add(self, item: PantryItem, *, kitchen_id: int) -> PantryItem:
+        """Insert a pantry item into a kitchen and return it with its id."""
         with get_session(self._engine) as session:
             row = PantryItemRow(
+                kitchen_id=kitchen_id,
                 name=item.name,
                 kind=item.kind,
                 location=item.location.value,
