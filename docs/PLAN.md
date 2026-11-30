@@ -184,6 +184,8 @@ legible.
 - [x] Aisle map built from the library's own ingredient words.
 - [x] Pantry page (list by location, add, remove); cross-language synonym pairs for the
   common pantry words.
+- [x] Swipe left to remove a pantry item on the phone: part way shows Remove, all the
+  way removes, with Undo either way; mouse and keyboard keep the editor's Remove.
 - [x] Installable PWA: manifest, icons, service worker for the app shell and the current
   shopping list.
 - [x] Diet-pyramid targets with optional ceilings (plant floors, animal ceilings).

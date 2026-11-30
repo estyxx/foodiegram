@@ -16,6 +16,12 @@ import {
   summaryLine,
   useSoon,
 } from "../lib/pantryModel.js";
+import {
+  SWIPE_REVEAL_PX,
+  swipeAxis,
+  swipeOffset,
+  swipeOutcome,
+} from "../lib/swipe.js";
 
 /** @typedef {import("../api/client.js").PantryItem} PantryItem */
 
@@ -138,6 +144,8 @@ export async function renderPantry(container) {
     expOpen: false,
     /** @type {number | null} */
     flashId: null,
+    /** @type {number | null} The row slid open to show its Remove button. */
+    swipedId: null,
     /** @type {Toast | null} */
     toast: null,
   };
@@ -183,6 +191,7 @@ export async function renderPantry(container) {
       return;
     }
     state.editId = item.id;
+    state.swipedId = null;
     state.editDraft = {
       name: item.name,
       location: item.location,
@@ -256,6 +265,7 @@ export async function renderPantry(container) {
     const snapshot = item;
     state.items = state.items.filter((row) => row.id !== id);
     state.editId = null;
+    state.swipedId = null;
     showToast(`${item.name} removed.`, () => {
       state.toast = null;
       void addPantryItem({
@@ -324,9 +334,155 @@ export async function renderPantry(container) {
     if (state.editId !== null && item.id === state.editId) {
       li.append(renderEditor(item));
     } else {
-      li.append(renderReadRow(item));
+      li.append(renderSwipeRow(item));
     }
     return li;
+  }
+
+  /**
+   * Slide the open row, if any, back into place without a repaint, so a new
+   * gesture on another row is not interrupted by a DOM rebuild.
+   */
+  function closeOpenSwipe() {
+    if (state.swipedId === null) {
+      return;
+    }
+    const open = container.querySelector(`[data-swipe-id="${state.swipedId}"]`);
+    if (open instanceof HTMLElement) {
+      setSwipe(open, 0, false);
+    }
+    state.swipedId = null;
+  }
+
+  /**
+   * Place a swipe row's front layer and expose its Remove button only while it
+   * shows, so a closed row has one tab stop and one thing to read.
+   * @param {HTMLElement} wrap
+   * @param {number} offset
+   * @param {boolean} dragging
+   */
+  function setSwipe(wrap, offset, dragging) {
+    const front = wrap.querySelector(".pantry__row");
+    const remove = wrap.querySelector(".pantry__swipe-remove");
+    if (!(front instanceof HTMLElement) || !(remove instanceof HTMLElement)) {
+      return;
+    }
+    wrap.classList.toggle("pantry__swipe--dragging", dragging);
+    front.style.transform = offset === 0 ? "" : `translateX(${offset}px)`;
+    const shown = offset !== 0;
+    remove.tabIndex = shown ? 0 : -1;
+    remove.toggleAttribute("aria-hidden", !shown);
+  }
+
+  /**
+   * A read row that a touch can slide left: part way shows Remove, all the way
+   * removes the item (with Undo, like every removal). Mouse and keyboard keep
+   * the row's tap-to-edit and the editor's Remove button.
+   * @param {PantryItem} item
+   * @returns {HTMLElement}
+   */
+  function renderSwipeRow(item) {
+    const wrap = el("div", "pantry__swipe");
+    const row = renderReadRow(item);
+    if (item.id === null) {
+      wrap.append(row);
+      return wrap;
+    }
+    const id = item.id;
+    wrap.dataset.swipeId = String(id);
+
+    const remove = el("button", "pantry__swipe-remove", "Remove");
+    remove.setAttribute("type", "button");
+    remove.setAttribute("aria-label", `Remove ${item.name}`);
+    remove.addEventListener("click", () => removeItem(item));
+    wrap.append(remove, row);
+    setSwipe(wrap, state.swipedId === id ? -SWIPE_REVEAL_PX : 0, false);
+
+    /** @type {{ x: number, y: number, open: boolean, axis: "x" | "y" | null, offset: number } | null} */
+    let gesture = null;
+    // A finished swipe still ends in a click on the row; that click must not
+    // open the editor.
+    let swallowClick = false;
+
+    row.addEventListener("pointerdown", (event) => {
+      // A swipe's trailing click does not always arrive; never let it eat
+      // the next tap.
+      swallowClick = false;
+      if (event.pointerType !== "touch") {
+        return;
+      }
+      if (state.swipedId !== id) {
+        closeOpenSwipe();
+      }
+      gesture = {
+        x: event.clientX,
+        y: event.clientY,
+        open: state.swipedId === id,
+        axis: null,
+        offset: state.swipedId === id ? -SWIPE_REVEAL_PX : 0,
+      };
+    });
+    row.addEventListener("pointermove", (event) => {
+      if (gesture === null) {
+        return;
+      }
+      const dx = event.clientX - gesture.x;
+      gesture.axis ??= swipeAxis(dx, event.clientY - gesture.y);
+      if (gesture.axis !== "x") {
+        return;
+      }
+      if (!row.hasPointerCapture(event.pointerId)) {
+        row.setPointerCapture(event.pointerId);
+      }
+      swallowClick = true;
+      gesture.offset = swipeOffset(dx, gesture.open, wrap.clientWidth);
+      setSwipe(wrap, gesture.offset, true);
+    });
+    const finish = () => {
+      if (gesture === null) {
+        return;
+      }
+      const { axis, offset, open } = gesture;
+      gesture = null;
+      if (axis !== "x") {
+        // A tap on an open row closes it. Browsers do not reliably send a
+        // click for a tap on a slid row, so act here and swallow any click.
+        if (open && axis === null) {
+          swallowClick = true;
+          closeOpenSwipe();
+        }
+        return;
+      }
+      const outcome = swipeOutcome(offset, wrap.clientWidth);
+      if (outcome === "remove") {
+        removeItem(item);
+        return;
+      }
+      state.swipedId = outcome === "open" ? id : null;
+      setSwipe(wrap, outcome === "open" ? -SWIPE_REVEAL_PX : 0, false);
+    };
+    row.addEventListener("pointerup", finish);
+    row.addEventListener("pointercancel", () => {
+      gesture = null;
+      setSwipe(wrap, state.swipedId === id ? -SWIPE_REVEAL_PX : 0, false);
+    });
+    row.addEventListener(
+      "click",
+      (event) => {
+        if (swallowClick) {
+          swallowClick = false;
+          event.stopImmediatePropagation();
+          return;
+        }
+        // A tap on an open row closes it rather than opening the editor.
+        if (state.swipedId === id) {
+          event.stopImmediatePropagation();
+          closeOpenSwipe();
+        }
+      },
+      { capture: true },
+    );
+    return wrap;
   }
 
   /**

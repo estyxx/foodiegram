@@ -4066,6 +4066,42 @@
 .pantry__row:hover {
   background: var(--surface-raised);
 }
+
+/* ---- swipe to remove (touch) ----
+ * The row slides left over a red layer; part way shows Remove, all the way
+ * removes. pan-y keeps vertical scrolling native while we read sideways moves. */
+.pantry__swipe {
+  position: relative;
+  overflow: hidden;
+}
+.pantry__swipe .pantry__row {
+  position: relative;
+  background: var(--surface);
+  touch-action: pan-y;
+  transition: transform 180ms ease;
+}
+.pantry__swipe .pantry__row:hover {
+  background: var(--surface-raised);
+}
+.pantry__swipe--dragging .pantry__row {
+  transition: none;
+}
+.pantry__swipe-remove {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 22px;
+  border: none;
+  background: var(--state-over-fill);
+  color: var(--on-dark);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  cursor: pointer;
+}
 .pantry__row-main {
   flex: 1;
   min-width: 0;
