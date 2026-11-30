@@ -26,6 +26,8 @@ class PantryItem(BaseModel):
     # Free text ("half a jar", "500 g"): never parsed, like ingredient lines.
     quantity: str = ""
     expires: date | None = None
+    # Nearly gone: it goes on the shopping list and no longer counts as on hand.
+    running_low: bool = False
 
 
 class KitchenMatch(BaseModel):

@@ -376,6 +376,7 @@ export async function getPlan(weekStart) {
  * @typedef {object} ShoppingItem
  * @property {string} name
  * @property {string[]} raw_lines
+ * @property {boolean} running_low Marked running low in the pantry.
  */
 
 /**
@@ -405,6 +406,7 @@ export async function getShoppingList(weekStart) {
  * @property {string} food_group spices | pasta | grains | … | unknown (D59)
  * @property {string} quantity Free text, may be "".
  * @property {string | null} expires ISO date, or null.
+ * @property {boolean} running_low Nearly gone: on the shopping list.
  */
 
 /**
@@ -512,7 +514,7 @@ export async function removeKitchen(id) {
  * Edit a pantry item; only the provided fields change. Changing location moves
  * it to another section.
  * @param {number} id
- * @param {{ name?: string, location?: string, food_group?: string, quantity?: string, expires?: string | null }} patch
+ * @param {{ name?: string, location?: string, food_group?: string, quantity?: string, expires?: string | null, running_low?: boolean }} patch
  * @returns {Promise<PantryItem>}
  */
 export async function updatePantryItem(id, patch) {

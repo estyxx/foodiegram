@@ -68,6 +68,8 @@ class ShoppingItem(BaseModel):
 
     name: str
     raw_lines: list[str]
+    # Marked running low in the pantry, not (only) needed by a planned meal.
+    running_low: bool = False
 
 
 class AisleGroup(BaseModel):
@@ -103,13 +105,15 @@ def shopping_list(
 
     Missing lines are quantity-stripped, synonym-canonicalised and de-duplicated
     (raw lines kept as detail), then grouped via aisles; unknown maps to 'altro'.
+    Items marked running low join the list and no longer count as on hand.
     """
+    on_hand = [item for item in pantry if not item.running_low]
     by_name: dict[str, list[str]] = {}
     for meal in plan.meals:
         recipe = recipes.get(meal.recipe_code)
         if recipe is None:
             continue
-        for line in kitchen_match(recipe.ingredients, pantry).missing:
+        for line in kitchen_match(recipe.ingredients, on_hand).missing:
             name = _canonical_name(line)
             if not name:
                 continue
@@ -117,10 +121,16 @@ def shopping_list(
             if line not in raw_lines:
                 raw_lines.append(line)
 
+    low = {
+        _canonical_name(item.name) or item.name for item in pantry if item.running_low
+    }
+    for name in low:
+        by_name.setdefault(name, [])
+
     by_aisle: dict[str, list[ShoppingItem]] = {}
     for name in sorted(by_name):
         aisle = aisles.get(name, _UNKNOWN_AISLE)
-        item = ShoppingItem(name=name, raw_lines=by_name[name])
+        item = ShoppingItem(name=name, raw_lines=by_name[name], running_low=name in low)
         by_aisle.setdefault(aisle, []).append(item)
 
     return [AisleGroup(aisle=aisle, items=by_aisle[aisle]) for aisle in sorted(by_aisle)]

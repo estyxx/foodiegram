@@ -92,3 +92,22 @@ def test_known_ingredients_group_into_real_aisles() -> None:
     assert by_name[canonical_term("pomodoro")] == "ortofrutta"
     assert by_name[canonical_term("parmigiano")] == "latticini"
     assert by_name[canonical_term("quux")] == "altro"
+
+
+def test_running_low_items_join_the_list_and_stop_counting_as_on_hand() -> None:
+    """A low item is listed even with no recipe, and a recipe needing it lists it."""
+    recipe = _recipe("A", ["50g parmigiano"])
+    pantry = [
+        PantryItem(name="parmigiano", kind="fresh", running_low=True),
+        PantryItem(name="pepe nero", kind="staple", running_low=True),
+        PantryItem(name="olio", kind="staple"),
+    ]
+
+    groups = shopping_list(_plan("A"), {"A": recipe}, pantry, {})
+
+    items = {item.name: item for group in groups for item in group.items}
+    pepper = canonical_term("pepe nero")
+    assert set(items) == {canonical_term("parmigiano"), pepper}
+    assert items[canonical_term("parmigiano")].raw_lines == ["50g parmigiano"]
+    assert items[canonical_term("parmigiano")].running_low
+    assert items[pepper].raw_lines == []

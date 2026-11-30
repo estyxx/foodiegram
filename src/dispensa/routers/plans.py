@@ -220,7 +220,11 @@ async def get_shopping_list(week_start: date, deps: DepsDep) -> list[AisleGroupO
         AisleGroupOut(
             aisle=group.aisle,
             items=[
-                ShoppingItemOut(name=item.name, raw_lines=item.raw_lines)
+                ShoppingItemOut(
+                    name=item.name,
+                    raw_lines=item.raw_lines,
+                    running_low=item.running_low,
+                )
                 for item in group.items
             ],
         )

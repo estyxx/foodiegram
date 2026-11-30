@@ -31,6 +31,7 @@ def _to_out(item: PantryItem) -> PantryItemOut:
         food_group=item.food_group.value,
         quantity=item.quantity,
         expires=item.expires,
+        running_low=item.running_low,
     )
 
 

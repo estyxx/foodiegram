@@ -48,7 +48,8 @@ def get_pantry(
     Each item has an `id` (what remove_pantry_items takes), `name`, `kind`
     (staple or fresh), `food_group` (spices, pasta, grains, legumes, …), `location`
     (fridge, freezer, pantry, or unknown), a
-    free-text `quantity`, and `expires` (ISO date or null).
+    free-text `quantity`, `expires` (ISO date or null), and `running_low`
+    (nearly gone: it is on the shopping list and does not count as on hand).
     """
     logger.info("get_pantry: kitchen=%r", kitchen)
     return to_mcp_pantry(get_deps().pantry.list_all(kitchen_id=_kitchen_id(kitchen)))
@@ -144,7 +145,8 @@ def update_pantry_items(
                 "fields to change: `name`, `kind`, `food_group` (spices, pasta, "
                 "grains, legumes, baking, oils_sauces, tins_jars, dairy_eggs, "
                 "meat_fish, fruit_veg, drinks, unknown), `location` ('fridge', "
-                "'freezer', 'pantry'), `quantity`, `expires` ('YYYY-MM-DD'). "
+                "'freezer', 'pantry'), `quantity`, `expires` ('YYYY-MM-DD'), "
+                "`running_low` (true puts it on the shopping list). "
                 "Fields left out stay as they are; nothing is re-guessed."
             ),
             min_length=1,

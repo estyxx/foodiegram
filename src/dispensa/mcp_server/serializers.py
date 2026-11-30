@@ -90,6 +90,7 @@ def to_mcp_pantry(items: Sequence[PantryItem]) -> list[dict[str, Any]]:
             "food_group": item.food_group.value,
             "quantity": item.quantity,
             "expires": item.expires.isoformat() if item.expires else None,
+            "running_low": item.running_low,
         }
         for item in items
     ]

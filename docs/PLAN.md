@@ -199,8 +199,9 @@ legible.
   fish, fruit and veg, drinks), guessed from its name in Italian or English and editable;
   the migration guessed the existing items. The pantry groups by type (default, spices as
   chips) or by place, remembered per device; adding prefills the group and the place.
-- [ ] Running low: swipe right to mark an item low, which puts it on the shopping list
-  (in the pantry redesign canvas; not built).
+- [x] Running low (D60): swipe right marks an item low (again to clear it; the editor
+  has the same switch). Low items go on the Home shopping list and stop counting as on
+  hand there (recipe search still counts it); Claude reads and sets `running_low`.
 - [ ] "Just bought?": one-tap adds from this week's shopping list (canvas; not built).
 
 ### Editing and manual recipes (in progress)
@@ -519,6 +520,7 @@ earlier entry is kept and marked, because the reasoning still matters.
 | D57 | The server reads a queued link's caption from the public post, anonymously (yt-dlp, then instaloader), once and without waiting out rate limits; a refusal falls back to the pasted caption. No account is involved, so this does not reopen D45 (which dropped scripting the flagged, logged-in account); it supersedes D55's "pasted, not scraped" for the routine case. |
 | D58 | A pantry belongs to a kitchen; "where I am" is one server-side setting, switched by hand, no end date. The pantry page and Claude follow it; the shopping list always subtracts Home. Removing a kitchen moves its items to Home. Settings are one row until Identity makes them per user. |
 | D59 | A pantry item has a food group as well as a place. The group is guessed from the name by a pure domain rule (phrases first, then single words, in group order) and the place from the group; whatever the person picks wins. The page groups by type by default. |
+| D60 | Running low is a flag on the pantry item, not a removal: the item stays on the shelf, joins the shopping list under its canonical name, and the list stops treating it as on hand. Recipe search still counts it (there is a little left). It is cleared by hand (swipe again or the editor), not by ticking the list. |
 
 ## Reference
 

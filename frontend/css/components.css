@@ -4175,6 +4175,14 @@
   border-color: var(--border-strong);
   background: var(--surface-tint);
 }
+.pantry__pill--low::after {
+  content: "low";
+  margin-left: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--accent-ochre);
+}
 .pantry__pill--flash {
   background: var(--flash-wash);
 }
@@ -4218,6 +4226,23 @@
   text-transform: uppercase;
   cursor: pointer;
 }
+/* The right-swipe hint sits over Remove, and only shows while sliding right. */
+.pantry__swipe-low {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  padding: 0 22px;
+  background: var(--accent-ochre);
+  color: var(--on-dark);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
+.pantry__swipe--right .pantry__swipe-low {
+  display: flex;
+}
 .pantry__row-main {
   flex: 1;
   min-width: 0;
@@ -4250,6 +4275,11 @@
   white-space: nowrap;
 }
 .pantry__badge--soon {
+  border: 1px solid var(--badge-soon-border);
+  background: var(--badge-soon-bg);
+  color: var(--accent-ochre);
+}
+.pantry__badge--low {
   border: 1px solid var(--badge-soon-border);
   background: var(--badge-soon-bg);
   color: var(--accent-ochre);
@@ -4987,4 +5017,18 @@
   border-color: var(--danger-border);
   background: var(--danger-bg);
   color: var(--danger-fg);
+}
+
+.pantry__low-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.pantry__low-toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent-ochre);
 }

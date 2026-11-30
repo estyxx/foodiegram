@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Column
+from sqlalchemy import JSON, Column, false
 from sqlmodel import Field, SQLModel
 
 
@@ -170,6 +170,9 @@ class PantryItemRow(SQLModel, table=True):
     )
     quantity: str | None = None
     expires: date | None = None
+    running_low: bool = Field(
+        default=False, sa_column_kwargs={"server_default": false()}
+    )
 
 
 class ExerciseLogRow(SQLModel, table=True):

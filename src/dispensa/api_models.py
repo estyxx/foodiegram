@@ -324,6 +324,7 @@ class PantryItemOut(BaseModel):
     food_group: str
     quantity: str
     expires: date | None
+    running_low: bool
 
 
 class PantryGuessOut(BaseModel):
@@ -399,6 +400,7 @@ class PantryItemUpdate(BaseModel):
     food_group: FoodGroup | None = None
     quantity: str | None = None
     expires: date | None = None
+    running_low: bool | None = None
 
 
 class PantryItemEdit(BaseModel):
@@ -413,6 +415,7 @@ class PantryItemEdit(BaseModel):
     food_group: FoodGroup | None = None
     quantity: str | None = None
     expires: date | None = None
+    running_low: bool | None = None
 
 
 class ExerciseLogCreate(BaseModel):
@@ -477,6 +480,7 @@ class ShoppingItemOut(BaseModel):
 
     name: str
     raw_lines: list[str]
+    running_low: bool
 
 
 class AisleGroupOut(BaseModel):

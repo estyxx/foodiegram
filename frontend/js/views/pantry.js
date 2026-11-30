@@ -46,6 +46,7 @@ const GUESS_DELAY_MS = 250;
  * @property {boolean} groupChosen The person picked the group; never overwrite it.
  * @property {string} quantity
  * @property {string} expires
+ * @property {boolean} running_low
  */
 
 /**
@@ -60,6 +61,7 @@ function emptyDraft() {
     groupChosen: false,
     quantity: "",
     expires: "",
+    running_low: false,
   };
 }
 
@@ -297,6 +299,7 @@ export async function renderPantry(container) {
       groupChosen: true,
       quantity: item.quantity,
       expires: item.expires ?? "",
+      running_low: item.running_low ?? false,
     };
     paint();
   }
@@ -327,6 +330,7 @@ export async function renderPantry(container) {
       food_group: next.food_group,
       quantity: next.quantity.trim(),
       expires: next.expires || null,
+      running_low: next.running_low,
     };
     state.items = state.items.map((row) => (row.id === id ? updated : row));
     state.editId = null;
@@ -353,7 +357,39 @@ export async function renderPantry(container) {
       food_group: next.food_group,
       quantity: next.quantity.trim(),
       expires: next.expires || null,
+      running_low: next.running_low,
     }).catch(resync);
+  }
+
+  /**
+   * Mark an item running low, or back in stock. Low items go on the Home
+   * shopping list; Undo puts it back as it was.
+   * @param {PantryItem} item
+   */
+  function toggleLow(item) {
+    if (item.id === null) {
+      return;
+    }
+    const id = item.id;
+    const low = !item.running_low;
+    /** @param {boolean} value */
+    const apply = (value) => {
+      state.items = state.items.map((row) =>
+        row.id === id ? { ...row, running_low: value } : row,
+      );
+      state.flashId = id;
+      paint();
+      void updatePantryItem(id, { running_low: value }).catch(resync);
+    };
+    state.swipedId = null;
+    showToast(
+      low ? `${item.name} is running low. It is on the shopping list.` : `${item.name} is back in stock.`,
+      () => {
+        state.toast = null;
+        apply(!low);
+      },
+    );
+    apply(low);
   }
 
   /**
@@ -543,8 +579,9 @@ export async function renderPantry(container) {
       return;
     }
     wrap.classList.toggle("pantry__swipe--dragging", dragging);
+    wrap.classList.toggle("pantry__swipe--right", offset > 0);
     front.style.transform = offset === 0 ? "" : `translateX(${offset}px)`;
-    const shown = offset !== 0;
+    const shown = offset < 0;
     remove.tabIndex = shown ? 0 : -1;
     remove.toggleAttribute("aria-hidden", !shown);
   }
@@ -570,7 +607,11 @@ export async function renderPantry(container) {
     remove.setAttribute("type", "button");
     remove.setAttribute("aria-label", `Remove ${item.name}`);
     remove.addEventListener("click", () => removeItem(item));
-    wrap.append(remove, row);
+    // Only a hint while the finger drags right; the editor has the same switch
+    // for mouse and keyboard.
+    const low = el("span", "pantry__swipe-low", item.running_low ? "In stock" : "Low");
+    low.setAttribute("aria-hidden", "true");
+    wrap.append(remove, low, row);
     setSwipe(wrap, state.swipedId === id ? -SWIPE_REVEAL_PX : 0, false);
 
     /** @type {{ x: number, y: number, open: boolean, axis: "x" | "y" | null, offset: number } | null} */
@@ -633,6 +674,11 @@ export async function renderPantry(container) {
         removeItem(item);
         return;
       }
+      if (outcome === "low") {
+        setSwipe(wrap, 0, false);
+        toggleLow(item);
+        return;
+      }
       state.swipedId = outcome === "open" ? id : null;
       setSwipe(wrap, outcome === "open" ? -SWIPE_REVEAL_PX : 0, false);
     };
@@ -677,6 +723,9 @@ export async function renderPantry(container) {
     }
     button.append(main);
 
+    if (item.running_low) {
+      button.append(el("span", "pantry__badge pantry__badge--low", "Low"));
+    }
     const status = expiryStatus(item.expires, today);
     if (status) {
       const badge = el("span", "pantry__badge", status.short);
@@ -783,6 +832,16 @@ export async function renderPantry(container) {
     const dateBlock = el("div", "pantry__date-block");
     dateBlock.append(expires.field, quick, noteLine);
     form.append(dateBlock);
+
+    const lowLabel = el("label", "pantry__low-toggle");
+    const lowBox = document.createElement("input");
+    lowBox.type = "checkbox";
+    lowBox.checked = draft.running_low;
+    lowBox.addEventListener("change", () => {
+      draft.running_low = lowBox.checked;
+    });
+    lowLabel.append(lowBox, document.createTextNode("Running low: put it on the shopping list"));
+    form.append(lowLabel);
 
     const actions = el("div", "pantry__editor-actions");
     const remove = el("button", "pantry__remove", "Remove");
@@ -1077,6 +1136,10 @@ export async function renderPantry(container) {
       chip.setAttribute("aria-label", `Edit ${item.name}`);
       if (expiryStatus(item.expires, today) !== null) {
         chip.classList.add("pantry__pill--soon");
+      }
+      if (item.running_low) {
+        chip.classList.add("pantry__pill--low");
+        chip.setAttribute("aria-label", `Edit ${item.name}, running low`);
       }
       if (state.flashId !== null && item.id === state.flashId) {
         chip.classList.add("pantry__pill--flash");

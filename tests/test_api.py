@@ -1522,3 +1522,23 @@ def test_pantry_item_changes_group(client: TestClient) -> None:
 
     assert created["food_group"] == "baking"
     assert moved.json()["food_group"] == "spices"
+
+
+def test_pantry_item_running_low_goes_on_the_shopping_list(client: TestClient) -> None:
+    """Marking an item low puts it on the week's list; clearing it takes it off."""
+    created = client.post(
+        "/api/pantry", json={"name": "pepe nero", "kind": "staple"}
+    ).json()
+    url = "/api/plans/2026-11-30/shopping-list"
+
+    low = client.patch(f"/api/pantry/{created['id']}", json={"running_low": True})
+    listed = [item for group in client.get(url).json() for item in group["items"]]
+    client.patch(f"/api/pantry/{created['id']}", json={"running_low": False})
+    cleared = [item for group in client.get(url).json() for item in group["items"]]
+
+    assert created["running_low"] is False
+    assert low.json()["running_low"] is True
+    assert [(item["name"], item["running_low"]) for item in listed] == [
+        ("black pepper", True)
+    ]
+    assert cleared == []

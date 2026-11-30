@@ -22,6 +22,7 @@ def _to_item(row: PantryItemRow) -> PantryItem:
             "food_group": row.food_group or FoodGroup.UNKNOWN,
             "quantity": row.quantity or "",
             "expires": row.expires,
+            "running_low": row.running_low,
         },
     )
 
@@ -69,6 +70,7 @@ class PantryRepository:
                 food_group=item.food_group.value,
                 quantity=item.quantity,
                 expires=item.expires,
+                running_low=item.running_low,
             )
             session.add(row)
             session.commit()
@@ -87,6 +89,7 @@ class PantryRepository:
             row.food_group = item.food_group.value
             row.quantity = item.quantity
             row.expires = item.expires
+            row.running_low = item.running_low
             session.add(row)
             session.commit()
             session.refresh(row)

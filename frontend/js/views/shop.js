@@ -71,9 +71,10 @@ function renderItem(item, ticked, weekStart) {
   name.textContent = item.name;
   label.append(box, name);
   li.append(label);
-  if (item.raw_lines.length > 0) {
+  const detail = item.running_low ? ["running low", ...item.raw_lines] : item.raw_lines;
+  if (detail.length > 0) {
     const raw = el("p", "shop__raw");
-    raw.textContent = item.raw_lines.join(" · ");
+    raw.textContent = detail.join(" · ");
     li.append(raw);
   }
   li.classList.toggle("shop__item--done", box.checked);
