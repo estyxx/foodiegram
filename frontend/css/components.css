@@ -3862,6 +3862,15 @@
   display: flex;
   flex-direction: column;
 }
+/* Below the desktop layout the pantry keeps its own 16px gutter, so the
+ * shell's padding would double it and stop the add bar short of the edges. */
+@media (max-width: 899px) {
+  .app-main:has(> .pantry) {
+    padding-left: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+  }
+}
 .pantry__main {
   width: 100%;
   max-width: 560px;
