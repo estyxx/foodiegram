@@ -176,7 +176,7 @@ class PantryItemRow(SQLModel, table=True):
 
 
 class ExerciseLogRow(SQLModel, table=True):
-    """One completed back exercise; the same exercise may repeat within a day."""
+    """One completed exercise; the same exercise may repeat within a day."""
 
     __tablename__ = "exercise_log"
 
@@ -184,6 +184,8 @@ class ExerciseLogRow(SQLModel, table=True):
     client_id: str = Field(unique=True)
     exercise_id: str
     exercise: str
+    # Rows from before the wrist page are all back exercises.
+    program: str = Field(default="back", sa_column_kwargs={"server_default": "back"})
     category: str
     done_on: date = Field(index=True)
     completed_at: datetime

@@ -10,6 +10,7 @@ from dispensa.ai.batch import PROMPT_VERSION, log_batch_status
 from dispensa.app import (
     backfill_images,
     embed,
+    exercise_images,
     extraction,
     ingest,
     promotion,
@@ -17,6 +18,7 @@ from dispensa.app import (
     sync_all,
 )
 from dispensa.domain.errors import DispensaError
+from dispensa.domain.exercise_log import ExerciseProgram
 from dispensa.images import configure, upload_thumbnail
 from dispensa.settings import Settings
 from dispensa.storage import maintenance
@@ -33,8 +35,10 @@ from dispensa.storage.recipes_db import RecipeRepository
 app = typer.Typer(help="Dispensa command-line tools.")
 db_app = typer.Typer(help="Database maintenance for the working Postgres database.")
 sync_app = typer.Typer(help="Offline Stage B ingestion pipeline (food.json → recipes).")
+exercises_app = typer.Typer(help="Exercise pages: assets that live outside the repo.")
 app.add_typer(db_app, name="db")
 app.add_typer(sync_app, name="sync")
+app.add_typer(exercises_app, name="exercises")
 
 logger = logging.getLogger(__name__)
 
@@ -575,6 +579,41 @@ def sync_all_cmd(
         "already-applied extractions. Re-run 'sync promote' and 'sync embed' "
         "after the batch completes.",
     )
+
+
+@exercises_app.command("upload-images")
+def exercises_upload_images(
+    folder: Annotated[
+        Path,
+        typer.Argument(help="Folder with <video id>.jpg stills (the guide's images/)."),
+    ],
+    *,
+    program: Annotated[
+        ExerciseProgram,
+        typer.Option("--program", help="Which exercise page the stills belong to."),
+    ] = ExerciseProgram.WRIST,
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Report what would upload; upload nothing."),
+    ] = False,
+) -> None:
+    """Upload exercise stills to Cloudinary; the stills never enter the repo."""
+    if not dry_run:
+        configure(config=_settings().require_cloudinary())
+    report = exercise_images.upload_exercise_images(
+        program=program,
+        folder=folder,
+        upload=upload_thumbnail,
+        dry_run=dry_run,
+    )
+    verb = "would upload" if dry_run else "uploaded"
+    typer.echo(f"{verb}={len(report.uploaded)}")
+    for exercise_id in report.missing:
+        typer.echo(f"missing: {exercise_id}", err=True)
+    for exercise_id in report.failed:
+        typer.echo(f"failed: {exercise_id}", err=True)
+    if report.failed:
+        raise typer.Exit(code=1)
 
 
 def main() -> None:

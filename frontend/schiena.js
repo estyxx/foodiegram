@@ -1,5 +1,39 @@
 "use strict";
 
+// --- Which page this is: one script serves every exercise page ----------
+// The page names its program on <body data-program>. Back keeps the storage
+// keys it had before the wrist page existed, so nothing saved on a phone is lost.
+const PROGRAMS = {
+  back: {
+    title: "Esercizi schiena",
+    path: "/schiena.html",
+    storage: "esercizi-schiena",
+    routineCache: "schiena-routine",
+    lede:
+      "Il giro breve tocca tutte e 4 le categorie in poche mosse — fallo a ogni pausa. " +
+      "Strengthen e Activate non avanzano da soli: dici tu «più difficile». " +
+      "Ogni giorno si riparte dal primo esercizio di ogni categoria.",
+    warning: null,
+    other: { label: "Esercizi polso →", href: "/polso.html" },
+  },
+  wrist: {
+    title: "Esercizi polso",
+    path: "/polso.html",
+    storage: "esercizi-polso",
+    routineCache: "polso-routine",
+    lede:
+      "Un esercizio per categoria a ogni giro. Strengthen e Activate avanzano " +
+      "solo quando dici tu «più difficile». Se un esercizio dà dolore forte, " +
+      "gonfiore o ti blocca, fermati e chiedi a chi ti segue.",
+    warning:
+      "Non fare questi esercizi se negli ultimi 6 mesi hai avuto un'operazione " +
+      "a polso, braccio o mano: chiedi prima a chi ti segue.",
+    other: { label: "Esercizi schiena →", href: "/schiena.html" },
+  },
+};
+const PROGRAM = document.body.dataset.program === "wrist" ? "wrist" : "back";
+const PAGE = PROGRAMS[PROGRAM];
+
 // --- Routine: fetched from the server (single source), cached offline -----
 let CATEGORIES = [];
 let FLAT = [];
@@ -10,6 +44,7 @@ function buildFlat() {
       id: ex.id,
       name: ex.name,
       pose: ex.pose,
+      image_url: ex.image_url,
       reps: ex.reps,
       tip: ex.tip,
       category: cat.name,
@@ -20,12 +55,12 @@ function buildFlat() {
   );
 }
 
-const ROUTINE_CACHE_KEY = "schiena-routine";
+const ROUTINE_CACHE_KEY = PAGE.routineCache;
 
 // Fetch the catalogue once; fall back to the last cached copy offline.
 async function loadRoutine() {
   try {
-    const res = await fetch("/api/exercise-log/routine");
+    const res = await fetch("/api/exercise-log/routine?program=" + PROGRAM);
     if (!res.ok) throw new Error("routine " + res.status);
     CATEGORIES = await res.json();
     try {
@@ -48,7 +83,7 @@ async function loadRoutine() {
 // Names, not copies: a section is a filtered view of the catalogue above, in
 // catalogue order (so Strengthen stays easy → hard). Exercises done on all
 // fours, seated or in a plank fit neither section.
-const POSITIONS = [
+const BACK_POSITIONS = [
   {
     id: "standing",
     label: "In piedi",
@@ -86,6 +121,9 @@ const POSITIONS = [
   },
 ];
 
+// The wrist routine has no lying-down or standing split.
+const POSITIONS = PROGRAM === "back" ? BACK_POSITIONS : [];
+
 for (const position of POSITIONS) {
   for (const name of position.names) {
     if (!FLAT.some((ex) => ex.name === name)) {
@@ -94,14 +132,18 @@ for (const position of POSITIONS) {
   }
 }
 
-const MODE_LABELS = { breve: "Giro breve", completo: "Sessione completa" };
+const MODE_LABELS = {
+  breve: "Giro breve",
+  random: "Giro a sorpresa",
+  completo: "Sessione completa",
+};
 for (const position of POSITIONS) MODE_LABELS[position.id] = position.label;
 
 // --- Persistence: today's position per category ----------------------
 // Every day starts again from the first (easiest) exercise of every
 // category, so the saved position is stamped with its day and ignored once
 // that day is over.
-const ROTATION_KEY = "esercizi-schiena-rotation";
+const ROTATION_KEY = PAGE.storage + "-rotation";
 const DEFAULT_ROTATION = { Mobilize: 0, Move: 0, Strengthen: 0, Activate: 0 };
 
 // Local calendar day (YYYY-MM-DD) — the day the user lives, not UTC.
@@ -140,7 +182,7 @@ function saveRotation(day, next) {
 // loses a tap. client_id makes a retried send idempotent on the server,
 // while two real repeats of the same exercise stay two entries.
 const LOG_URL = "/api/exercise-log";
-const PENDING_KEY = "esercizi-schiena-pending";
+const PENDING_KEY = PAGE.storage + "-pending";
 
 function loadPending() {
   try {
@@ -168,7 +210,7 @@ function newClientId() {
 }
 
 // --- State ----------------------------------------------------------
-let mode = null; // null | "breve" | "completo"
+let mode = null; // null | "breve" | "random" | "completo" | a position id | "stats"
 let today = dayKey(new Date());
 let rotation = loadRotation(today);
 let index = 0;
@@ -181,16 +223,35 @@ let flushing = false;
 const weekCache = new Map();
 let weekOffset = 0; // weeks back from the current one (0 = this week)
 let weekError = false; // the viewed week could not be loaded
+// The surprise round's picks, drawn once when it starts so the list stays put
+// while you work through it: category name -> exercise index.
+let surprise = {};
+
+// Strengthen and Activate move only when you say «più difficile»: a surprise
+// round must not jump you to a harder exercise than the level you chose.
+const MANUAL_CATEGORIES = ["Strengthen", "Activate"];
+
+function drawSurprise() {
+  const picks = {};
+  for (const cat of CATEGORIES) {
+    picks[cat.name] = MANUAL_CATEGORIES.includes(cat.name)
+      ? rotation[cat.name]
+      : Math.floor(Math.random() * cat.exercises.length);
+  }
+  return picks;
+}
 
 function currentList() {
-  if (mode === "breve") {
+  if (mode === "breve" || mode === "random") {
+    const picks = mode === "random" ? surprise : rotation;
     return CATEGORIES.map((cat) => {
-      const i = rotation[cat.name] % cat.exercises.length;
+      const i = picks[cat.name] % cat.exercises.length;
       const ex = cat.exercises[i];
       return {
         id: ex.id,
         name: ex.name,
         pose: ex.pose,
+        image_url: ex.image_url,
         reps: ex.reps,
         tip: ex.tip,
         category: cat.name,
@@ -261,13 +322,15 @@ async function flushPending() {
 async function refreshToday() {
   const day = today;
   try {
-    const res = await fetch(LOG_URL + "?day=" + encodeURIComponent(day));
+    const res = await fetch(
+      LOG_URL + "?program=" + PROGRAM + "&day=" + encodeURIComponent(day),
+    );
     if (res.status === 401) {
       // Signed out: the web login returns here. Without it (Basic auth)
       // the body carries no login_url and nothing happens.
       const body = await res.json().catch(() => null);
       if (body && body.login_url === "/auth/login") {
-        window.location.assign("/auth/login?next=/schiena.html");
+        window.location.assign("/auth/login?next=" + PAGE.path);
       }
       return;
     }
@@ -304,7 +367,15 @@ async function refreshWeek() {
   const startKey = dayKey(viewedWeekStart());
   const endKey = dayKey(addDays(viewedWeekStart(), 6));
   try {
-    const res = await fetch(LOG_URL + "/range?start=" + startKey + "&end=" + endKey);
+    const res = await fetch(
+      LOG_URL +
+        "/range?program=" +
+        PROGRAM +
+        "&start=" +
+        startKey +
+        "&end=" +
+        endKey,
+    );
     if (!res.ok) throw new Error("status " + res.status);
     const rows = await res.json();
     weekCache.set(startKey, rows);
@@ -361,6 +432,7 @@ function startMode(next) {
   mode = next;
   index = 0;
   done = new Set();
+  if (next === "random") surprise = drawSurprise();
   render();
 }
 
@@ -372,6 +444,7 @@ function markDone() {
       client_id: newClientId(),
       exercise_id: ex.id,
       exercise: ex.name,
+      program: PROGRAM,
       category: ex.category,
       done_on: dayKey(now),
       completed_at: now.toISOString(),
@@ -396,6 +469,7 @@ function adjustDifficulty(categoryName, delta) {
   const value = Math.min(max, Math.max(0, rotation[categoryName] + delta));
   rotation = Object.assign({}, rotation, { [categoryName]: value });
   saveRotation(today, rotation);
+  if (mode === "random") surprise[categoryName] = value;
   render();
 }
 
@@ -694,20 +768,24 @@ function menuScreen() {
       text: "← Dispensa",
       attrs: { href: "/" },
     }),
-    el("h1", { class: "title", text: "Esercizi schiena" }),
-    el("p", {
-      class: "lede",
-      text:
-        "Il giro breve tocca tutte e 4 le categorie in poche mosse — fallo a ogni pausa. " +
-        "Strengthen e Activate non avanzano da soli: dici tu «più difficile». " +
-        "Ogni giorno si riparte dal primo esercizio di ogni categoria.",
-    }),
+    el("h1", { class: "title", text: PAGE.title }),
+    PAGE.warning
+      ? el("p", { class: "warn", attrs: { role: "note" }, text: PAGE.warning })
+      : null,
+    el("p", { class: "lede", text: PAGE.lede }),
     el("p", { class: "today", text: todaySummary() }),
     el("button", { class: "big big--dark", onClick: () => startMode("breve") }, [
       el("span", { class: "big__label", text: "Giro breve" }),
       el("span", {
         class: "big__sub",
         text: "1 esercizio per categoria · ~2 min",
+      }),
+    ]),
+    el("button", { class: "big big--light", onClick: () => startMode("random") }, [
+      el("span", { class: "big__label", text: "Giro a sorpresa" }),
+      el("span", {
+        class: "big__sub",
+        text: "1 a caso per categoria · Strengthen e Activate al tuo livello",
       }),
     ]),
     el(
@@ -746,6 +824,11 @@ function menuScreen() {
       class: "linkbtn",
       text: "Riparti da capo (oggi)",
       onClick: resetProgress,
+    }),
+    el("a", {
+      class: "linkbtn",
+      text: PAGE.other.label,
+      attrs: { href: PAGE.other.href },
     }),
   ]);
 }
@@ -796,8 +879,8 @@ function exerciseCard(ex) {
   }
 
   const manual =
-    mode === "breve" &&
-    (ex.category === "Strengthen" || ex.category === "Activate");
+    (mode === "breve" || mode === "random") &&
+    MANUAL_CATEGORIES.includes(ex.category);
   if (manual) {
     body.appendChild(
       el("div", { class: "difficulty" }, [
@@ -816,12 +899,29 @@ function exerciseCard(ex) {
   }
 
   return el("div", { class: "card", style: { backgroundColor: ex.tint } }, [
-    el("div", {
-      class: "card__figure",
-      style: { backgroundColor: ex.color + "18" },
-    }, [poseSvg(ex.pose)]),
+    exerciseFigure(ex),
     body,
   ]);
+}
+
+// A still from the exercise's video when one is hosted, else the stick figure,
+// else nothing. A still that fails to load is removed: no picture beats a
+// broken one.
+function exerciseFigure(ex) {
+  if (!ex.image_url && !ex.pose) return null;
+  if (!ex.image_url) {
+    return el("div", {
+      class: "card__figure",
+      style: { backgroundColor: ex.color + "18" },
+    }, [poseSvg(ex.pose)]);
+  }
+  const img = el("img", {
+    class: "card__img",
+    attrs: { src: ex.image_url, alt: ex.name, loading: "lazy" },
+  });
+  const box = el("div", { class: "card__photo" }, [img]);
+  img.addEventListener("error", () => box.remove());
+  return box;
 }
 
 function finishScreen(list) {
@@ -837,6 +937,16 @@ function finishScreen(list) {
       text: done.size + " di " + list.length + " esercizi completati",
     }),
   ]);
+  if (mode === "random") {
+    box.appendChild(
+      el("p", {
+        class: "finish__hint",
+        text:
+          "Il giro a sorpresa non sposta la rotazione: il prossimo giro breve " +
+          "riparte da dove eri.",
+      }),
+    );
+  }
   if (mode === "breve") {
     box.appendChild(
       el("p", {

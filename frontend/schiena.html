@@ -16,11 +16,12 @@
       Standalone personal tool. Not part of the Dispensa SPA: no shared CSS/JS,
       no build step, no framework. Served as-is by the existing StaticFiles mount
       at GET /schiena.html, with its own schiena.css and schiena.js beside it
+      (polso.html is the same app with data-program="wrist")
       (kept out of the page so the Content-Security-Policy needs no inline code).
     -->
     <link rel="stylesheet" href="/schiena.css" />
   </head>
-  <body>
+  <body data-program="back">
     <div id="app"></div>
 
     <script src="/exercise-figures.js"></script>

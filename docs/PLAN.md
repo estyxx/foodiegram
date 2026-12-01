@@ -281,6 +281,22 @@ sharing only the login.
   exercise so renaming an exercise keeps its history. Now unblocked by migrations.
 - [ ] A month view on the Progressi screen: days done per week for the last eight weeks.
 
+### Wrist exercises (in progress)
+
+A second exercise page, `polso.html`, inside the same `body` context: same four
+categories, same script and the same `exercise_log` table, with a `program` column so
+each page counts only its own progress (D61).
+
+- [x] `program` on `exercise_log` (existing rows are `back`); API calls take `?program=`.
+- [x] Wrist catalog (28 exercises) with repetitions from the app's guidance videos;
+  an operation warning on the page.
+- [x] Exercise stills on Cloudinary, uploaded with `dispensa exercises upload-images`
+  from the local video-guide folder; never committed. No still, no picture.
+- [x] "Giro a sorpresa" on both pages: a random exercise for Mobilize and Move,
+  Strengthen and Activate at the chosen level.
+- [ ] Upload the stills (`uv run dispensa exercises upload-images <guide>/images`).
+- [ ] Check the Strengthen repetitions against the "Exercise prescription" video.
+
 ### Safety net: CI, backups, migrations
 
 - [x] CI runs the full gate on every push and pull request.
@@ -521,6 +537,7 @@ earlier entry is kept and marked, because the reasoning still matters.
 | D58 | A pantry belongs to a kitchen; "where I am" is one server-side setting, switched by hand, no end date. The pantry page and Claude follow it; the shopping list always subtracts Home. Removing a kitchen moves its items to Home. Settings are one row until Identity makes them per user. |
 | D59 | A pantry item has a food group as well as a place. The group is guessed from the name by a pure domain rule (phrases first, then single words, in group order) and the place from the group; whatever the person picks wins. The page groups by type by default. |
 | D60 | Running low is a flag on the pantry item, not a removal: the item stays on the shelf, joins the shopping list under its canonical name, and the list stops treating it as on hand. Recipe search still counts it (there is a little left). It is cleared by hand (swipe again or the editor), not by ticking the list. |
+| D61 | Wrist exercises share the back page's script and log table, split by a `program` column; each page shows only its own progress. Exercise stills are third-party, so they live on Cloudinary, never in this public repo. |
 
 ## Reference
 

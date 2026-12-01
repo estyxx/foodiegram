@@ -126,6 +126,25 @@ body {
   justify-content: center;
   padding: 1rem;
 }
+.card__photo {
+  background: #ffffff;
+}
+.card__img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+.warn {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #7f1d1d;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  margin: 0 0 1rem;
+}
 .pose {
   width: 100%;
   height: 100%;
@@ -198,6 +217,10 @@ body {
   font-weight: 600;
 }
 .linkbtn {
+  display: block;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
   width: 100%;
   background: none;
   border: 0;

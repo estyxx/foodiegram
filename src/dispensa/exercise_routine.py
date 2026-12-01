@@ -7,13 +7,18 @@ _PROGRESSIVE_NOTE = (
 
 
 class RoutineExercise(BaseModel):
-    """One back exercise in the routine, keyed by a stable id."""
+    """One exercise in a routine, keyed by an id stable within its program."""
 
     model_config = ConfigDict(frozen=True)
 
     id: str
     name: str
-    pose: str
+    # A stick figure drawn by the page (back), or "" when there is none.
+    pose: str = ""
+    # The id of the exercise's still frame on Cloudinary (wrist), or None.
+    image: str | None = None
+    # Filled in at the API edge from `image`; None when no image is hosted.
+    image_url: str | None = None
     reps: str
     tip: str
 

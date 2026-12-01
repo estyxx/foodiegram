@@ -34,7 +34,7 @@ _STATE_SECONDS = 10 * 60
 _STATE_SEPARATOR = "|"
 # Pages a login may return to. A fixed list, so `next` can never be an open
 # redirect to another site.
-_RETURN_PATHS = frozenset({"/", "/schiena.html"})
+_RETURN_PATHS = frozenset({"/", "/schiena.html", "/polso.html"})
 _DEFAULT_RETURN = "/"
 # A failed sign-in lands back on the app, which shows the matching page.
 _NOT_ALLOWED_URL = "/?auth_error=not_allowed"

@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from dispensa.domain.enums import Difficulty, FoodGroup, PantryLocation
-from dispensa.domain.exercise_log import ExerciseCategory
+from dispensa.domain.exercise_log import ExerciseCategory, ExerciseProgram
 from dispensa.domain.models import CategoryServing, ExtractedCategoryServing, Recipe
 from dispensa.domain.proteins import category_servings_for, facets_for
 
@@ -419,20 +419,23 @@ class PantryItemEdit(BaseModel):
 
 
 class ExerciseLogCreate(BaseModel):
-    """POST body to log one completed back exercise."""
+    """POST body to log one completed exercise."""
 
     model_config = ConfigDict(extra="forbid")
 
     client_id: str = Field(min_length=1, max_length=64)
     exercise_id: str = Field(min_length=1, max_length=120)
     exercise: str = Field(min_length=1, max_length=120)
+    # Defaults to back: taps queued offline by the page before the wrist page
+    # existed carry no program, and they were all back exercises.
+    program: ExerciseProgram = ExerciseProgram.BACK
     category: ExerciseCategory
     done_on: date
     completed_at: AwareDatetime
 
 
 class ExerciseLogOut(BaseModel):
-    """A logged back-exercise completion in API responses."""
+    """A logged exercise completion in API responses."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -440,6 +443,7 @@ class ExerciseLogOut(BaseModel):
     client_id: str
     exercise_id: str
     exercise: str
+    program: str
     category: str
     done_on: date
     completed_at: datetime

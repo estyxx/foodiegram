@@ -44,6 +44,19 @@ def configure(*, config: CloudinaryConfig) -> None:
     )
 
 
+# Exercise stills are shown on a phone card about 30rem wide; cap the delivered
+# width so a full-HD video frame is not sent every time.
+_DELIVERY_TRANSFORM = "c_limit,w_800,q_auto,f_auto"
+
+
+def delivery_url(*, cloud_name: str, public_id: str) -> str:
+    """Return the public URL of an image uploaded with upload_thumbnail."""
+    return (
+        f"https://res.cloudinary.com/{cloud_name}/image/upload/"
+        f"{_DELIVERY_TRANSFORM}/{CLOUDINARY_FOLDER}/{public_id}"
+    )
+
+
 def is_expired_cdn_url(ref: str) -> bool:
     """Return True when ref is a time-limited Instagram CDN URL that expires."""
     return ref.startswith(_EXPIRED_CDN_PREFIX)

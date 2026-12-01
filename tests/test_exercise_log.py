@@ -1,14 +1,22 @@
 from datetime import UTC, date, datetime, timedelta, timezone
 from http import HTTPStatus
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 
 from dispensa.api import create_app
-from dispensa.deps import Deps
-from dispensa.domain.exercise_log import ExerciseCategory, ExerciseCompletion
+from dispensa.app.exercise_images import upload_exercise_images
+from dispensa.deps import Deps, get_settings
+from dispensa.domain.exercise_log import (
+    ExerciseCategory,
+    ExerciseCompletion,
+    ExerciseProgram,
+)
 from dispensa.exercise_routine import name_to_id
+from dispensa.images import UploadedImage, delivery_url
+from dispensa.settings import Settings
 from dispensa.storage.batches_db import BatchRepository
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
 from dispensa.storage.extractions_db import ExtractionRepository
@@ -27,6 +35,7 @@ _MORNING = datetime(2026, 10, 12, 8, 0, tzinfo=UTC)
 _NOON = datetime(2026, 10, 12, 12, 0, tzinfo=UTC)
 _TWICE = 2
 _ROUTINE_SIZE = 30
+_WRIST_ROUTINE_SIZE = 28
 
 
 def _completion(
@@ -34,6 +43,7 @@ def _completion(
     *,
     exercise: str = "Pelvic Lift",
     exercise_id: str = "pelvic-lift",
+    program: ExerciseProgram = ExerciseProgram.BACK,
     done_on: date = _DAY,
     completed_at: datetime = _MORNING,
 ) -> ExerciseCompletion:
@@ -42,6 +52,7 @@ def _completion(
         client_id=client_id,
         exercise_id=exercise_id,
         exercise=exercise,
+        program=program,
         category=ExerciseCategory.MOBILIZE,
         done_on=done_on,
         completed_at=completed_at,
@@ -86,7 +97,9 @@ def client(engine: Engine) -> TestClient:
         pending=PendingLinkRepository(engine),
         batches=BatchRepository(engine),
     )
-    return TestClient(create_app(deps=deps))
+    app = create_app(deps=deps)
+    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None)
+    return TestClient(app)
 
 
 def test_same_exercise_can_be_logged_many_times_in_a_day(
@@ -96,7 +109,7 @@ def test_same_exercise_can_be_logged_many_times_in_a_day(
     repo.add(_completion("a", completed_at=_MORNING))
     repo.add(_completion("b", completed_at=_NOON))
 
-    logged = repo.list_for_day(_DAY)
+    logged = repo.list_for_day(_DAY, program=ExerciseProgram.BACK)
 
     assert [entry.client_id for entry in logged] == ["a", "b"]
     assert {entry.exercise for entry in logged} == {"Pelvic Lift"}
@@ -108,7 +121,7 @@ def test_retried_client_id_does_not_duplicate(repo: ExerciseLogRepository) -> No
     again = repo.add(_completion("a"))
 
     assert again.id == first.id
-    assert len(repo.list_for_day(_DAY)) == 1
+    assert len(repo.list_for_day(_DAY, program=ExerciseProgram.BACK)) == 1
 
 
 def test_list_for_day_is_scoped_to_the_local_day(repo: ExerciseLogRepository) -> None:
@@ -116,8 +129,11 @@ def test_list_for_day_is_scoped_to_the_local_day(repo: ExerciseLogRepository) ->
     repo.add(_completion("a", done_on=_DAY))
     repo.add(_completion("b", done_on=_NEXT_DAY))
 
-    assert [entry.client_id for entry in repo.list_for_day(_NEXT_DAY)] == ["b"]
-    assert repo.list_for_day(date(2026, 10, 14)) == []
+    assert [
+        entry.client_id
+        for entry in repo.list_for_day(_NEXT_DAY, program=ExerciseProgram.BACK)
+    ] == ["b"]
+    assert repo.list_for_day(date(2026, 10, 14), program=ExerciseProgram.BACK) == []
 
 
 def test_completed_at_round_trips_as_aware_utc(repo: ExerciseLogRepository) -> None:
@@ -125,7 +141,7 @@ def test_completed_at_round_trips_as_aware_utc(repo: ExerciseLogRepository) -> N
     rome_summer = timezone(timedelta(hours=2))
     repo.add(_completion("a", completed_at=_MORNING.astimezone(rome_summer)))
 
-    (entry,) = repo.list_for_day(_DAY)
+    (entry,) = repo.list_for_day(_DAY, program=ExerciseProgram.BACK)
 
     assert entry.completed_at == _MORNING
     assert entry.completed_at.utcoffset() == timedelta(0)
@@ -179,7 +195,11 @@ def test_list_between_is_inclusive_and_bounded(repo: ExerciseLogRepository) -> N
     repo.add(_completion("sunday", done_on=date(2026, 10, 18)))
     repo.add(_completion("after", done_on=date(2026, 10, 19)))
 
-    week = repo.list_between(start=date(2026, 10, 12), end=date(2026, 10, 18))
+    week = repo.list_between(
+        start=date(2026, 10, 12),
+        end=date(2026, 10, 18),
+        program=ExerciseProgram.BACK,
+    )
 
     assert [entry.client_id for entry in week] == ["monday", "sunday"]
 
@@ -240,7 +260,7 @@ def test_history_is_linked_by_exercise_id_not_name(repo: ExerciseLogRepository) 
         ),
     )
 
-    rows = repo.list_between(start=_DAY, end=_NEXT_DAY)
+    rows = repo.list_between(start=_DAY, end=_NEXT_DAY, program=ExerciseProgram.BACK)
 
     assert {row.exercise_id for row in rows} == {"squat"}
     assert {row.exercise for row in rows} == {"Squat", "Back Squat"}
@@ -252,3 +272,163 @@ def test_catalog_names_map_to_stable_ids() -> None:
     assert len(mapping) == _ROUTINE_SIZE
     assert len(set(mapping.values())) == _ROUTINE_SIZE
     assert mapping["Squat"] == "squat"
+
+
+def test_programs_keep_separate_progress(repo: ExerciseLogRepository) -> None:
+    """The same exercise id on both pages, same day, counts only on its own page."""
+    repo.add(_completion("back", exercise_id="shoulder-blade-squeeze"))
+    repo.add(
+        _completion(
+            "wrist",
+            exercise_id="shoulder-blade-squeeze",
+            program=ExerciseProgram.WRIST,
+        ),
+    )
+
+    back = repo.list_for_day(_DAY, program=ExerciseProgram.BACK)
+    wrist = repo.list_between(start=_DAY, end=_DAY, program=ExerciseProgram.WRIST)
+
+    assert [entry.client_id for entry in back] == ["back"]
+    assert [entry.client_id for entry in wrist] == ["wrist"]
+
+
+def test_api_post_without_program_is_a_back_exercise(client: TestClient) -> None:
+    """A tap queued by the page before the wrist page existed lands on back."""
+    created = client.post("/api/exercise-log", json=_body("a")).json()
+
+    assert created["program"] == "back"
+    wrist = client.get(
+        "/api/exercise-log",
+        params={"day": "2026-10-12", "program": "wrist"},
+    ).json()
+    assert wrist == []
+
+
+def test_api_wrist_log_is_listed_only_for_wrist(client: TestClient) -> None:
+    """A wrist completion shows on the wrist page's day and week, not on back's."""
+    body = _body("w") | {
+        "program": "wrist",
+        "exercise_id": "wall-press",
+        "exercise": "Wall Press",
+        "category": "Activate",
+    }
+    client.post("/api/exercise-log", json=body)
+
+    day = client.get(
+        "/api/exercise-log",
+        params={"day": "2026-10-12", "program": "wrist"},
+    ).json()
+    week = client.get(
+        "/api/exercise-log/range",
+        params={"start": "2026-10-12", "end": "2026-10-18", "program": "wrist"},
+    ).json()
+    back = client.get("/api/exercise-log", params={"day": "2026-10-12"}).json()
+
+    assert [row["exercise_id"] for row in day] == ["wall-press"]
+    assert [row["program"] for row in week] == ["wrist"]
+    assert back == []
+
+
+def test_api_rejects_unknown_program(client: TestClient) -> None:
+    """A program outside the known pages is a 422, never stored."""
+    response = client.post("/api/exercise-log", json=_body("a") | {"program": "knee"})
+
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+def test_wrist_routine_has_four_categories_and_unique_ids(client: TestClient) -> None:
+    """GET /routine?program=wrist returns the wrist catalog, every id unique."""
+    body = client.get("/api/exercise-log/routine", params={"program": "wrist"}).json()
+
+    assert [c["name"] for c in body] == ["Mobilize", "Move", "Strengthen", "Activate"]
+    exercises = [ex for cat in body for ex in cat["exercises"]]
+    ids = [ex["id"] for ex in exercises]
+    assert len(ids) == _WRIST_ROUTINE_SIZE
+    assert len(set(ids)) == _WRIST_ROUTINE_SIZE
+    assert all(ex["image"] and ex["reps"] for ex in exercises)
+
+
+def test_routine_has_no_image_url_without_cloudinary(client: TestClient) -> None:
+    """With no cloud name configured, no exercise points at a made-up URL."""
+    body = client.get("/api/exercise-log/routine", params={"program": "wrist"}).json()
+
+    assert {ex["image_url"] for cat in body for ex in cat["exercises"]} == {None}
+
+
+def test_routine_points_images_at_cloudinary(client: TestClient) -> None:
+    """With a cloud name, each wrist still resolves to its uploaded public_id."""
+    settings = Settings(_env_file=None, cloudinary_cloud_name="demo")
+    client.app.dependency_overrides[get_settings] = lambda: settings  # type: ignore[attr-defined]  # reason: TestClient wraps a FastAPI app
+
+    body = client.get("/api/exercise-log/routine", params={"program": "wrist"}).json()
+    back = client.get("/api/exercise-log/routine").json()
+
+    tendon = body[0]["exercises"][0]
+    assert tendon["image_url"] == delivery_url(
+        cloud_name="demo",
+        public_id="exercise-wrist-836921740",
+    )
+    assert {ex["image_url"] for cat in back for ex in cat["exercises"]} == {None}
+
+
+def test_delivery_url_matches_the_upload_folder() -> None:
+    """The delivered URL lives in the shared folder, resized for a phone."""
+    url = delivery_url(cloud_name="demo", public_id="exercise-wrist-1")
+
+    assert url.startswith("https://res.cloudinary.com/demo/image/upload/")
+    assert url.endswith("/foodiegram/exercise-wrist-1")
+
+
+class _FakeUploader:
+    """Records uploads instead of calling Cloudinary."""
+
+    def __init__(self) -> None:
+        """Start with no uploads."""
+        self.public_ids: list[str] = []
+
+    def __call__(
+        self,
+        *,
+        shortcode: str,
+        source_url_or_path: str,
+        overwrite: bool = True,
+    ) -> UploadedImage:
+        """Record the public_id and return a fake durable copy."""
+        del overwrite
+        self.public_ids.append(shortcode)
+        return UploadedImage(public_id=shortcode, secure_url=source_url_or_path)
+
+
+def test_upload_exercise_images_reports_missing_stills(tmp_path: Path) -> None:
+    """Stills present in the folder upload under their id; absent ones are listed."""
+    (tmp_path / "836921740.jpg").write_bytes(b"jpg")
+    (tmp_path / "680869462.jpg").write_bytes(b"jpg")
+    upload = _FakeUploader()
+
+    report = upload_exercise_images(
+        program=ExerciseProgram.WRIST,
+        folder=tmp_path,
+        upload=upload,
+        dry_run=False,
+    )
+
+    assert report.uploaded == ("tendon-glides", "face-pull")
+    assert upload.public_ids == ["exercise-wrist-836921740", "exercise-wrist-680869462"]
+    assert len(report.missing) == _WRIST_ROUTINE_SIZE - len(report.uploaded)
+    assert report.failed == ()
+
+
+def test_upload_exercise_images_dry_run_uploads_nothing(tmp_path: Path) -> None:
+    """A dry run reports what it would upload without calling Cloudinary."""
+    (tmp_path / "836921740.jpg").write_bytes(b"jpg")
+    upload = _FakeUploader()
+
+    report = upload_exercise_images(
+        program=ExerciseProgram.WRIST,
+        folder=tmp_path,
+        upload=upload,
+        dry_run=True,
+    )
+
+    assert report.uploaded == ("tendon-glides",)
+    assert upload.public_ids == []
