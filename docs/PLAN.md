@@ -294,8 +294,9 @@ each page counts only its own progress (D61).
   from the local video-guide folder; never committed. No still, no picture.
 - [x] "Giro a sorpresa" on both pages: a random exercise for Mobilize and Move,
   Strengthen and Activate at the chosen level.
-- [ ] Upload the stills (`uv run dispensa exercises upload-images <guide>/images`).
-- [ ] Check the Strengthen repetitions against the "Exercise prescription" video.
+- [x] Upload the stills (`uv run dispensa exercises upload-images <guide>/images`).
+- [x] Strengthen repetitions follow the "Exercise prescription" video (5-15, rest a
+  minute, 2-4 rounds); the side-to-side isometric holds 45 seconds, 5 each way.
 
 ### Safety net: CI, backups, migrations
 

@@ -3,16 +3,24 @@ from dispensa.exercise_routine import RoutineCategory, RoutineExercise
 # Repetitions come from the app's guidance videos, not from a clinician's plan:
 # the Move/Mobilise video says start at 5 and build up to 10, every day; the
 # Activate video says 8 to 10, every other day at first. The Strengthen string has
-# no guidance video of its own, so it borrows the Activate numbers.
+# no video of its own, so it follows the general "Exercise prescription" video:
+# 5 to 15 times, rest a minute, 2 to 4 rounds. Only one isometric video states a
+# hold (45 seconds, 5 times each way); the other two keep the general count.
 _GENTLE_REPS = "5 volte, poi sali fino a 10"
-_STRENGTH_REPS = "8-10 volte"
-_HOLD_REPS = "8-10 spinte, tieni qualche secondo"
+_STRENGTH_REPS = "5-15 volte · 1 min di pausa · 2-4 giri"
+_HOLD_REPS = "5-15 spinte, tieni qualche secondo · 2-4 giri"
+_ACTIVATE_REPS = "8-10 volte"
 
 _GENTLE_NOTE = (
     "Ogni giorno se riesci. Un po' di fastidio all'inizio è normale, ma deve "
     "calmarsi ripetendo e non restare dopo o il giorno dopo."
 )
 _STRENGTH_NOTE = (
+    "Dal più facile al più difficile: avanzi tu con «più difficile». Un fastidio "
+    "leggero va bene. Dolore forte o insolito, gonfiore o meno forza dopo vuol dire "
+    "troppo: la prossima volta fai meno o scegli un esercizio più facile."
+)
+_ACTIVATE_NOTE = (
     "Dal più facile al più difficile: avanzi tu con «più difficile». All'inizio "
     "a giorni alterni. Se il dolore dura più di 20 minuti dopo, o il giorno dopo "
     "stai peggio, fai meno ripetizioni."
@@ -205,11 +213,11 @@ WRIST_ROUTINE: tuple[RoutineCategory, ...] = (
                 id="isometric-side-to-side",
                 name="Isometric Side-to-Side",
                 image="836920094",
-                reps=_HOLD_REPS,
+                reps="tieni 45 sec · 5 volte per lato",
                 tip=(
                     "Braccio avanti. Palmo dell'altra mano sul lato del mignolo: "
                     "spingi contro. Poi sul lato del pollice, spingi dall'altra "
-                    "parte. Il video dice tempi e ripetizioni: controllali lì."
+                    "parte."
                 ),
             ),
             RoutineExercise(
@@ -269,13 +277,13 @@ WRIST_ROUTINE: tuple[RoutineCategory, ...] = (
         name="Activate",
         color="#A0616A",
         tint="#faf1f1",
-        note=_STRENGTH_NOTE,
+        note=_ACTIVATE_NOTE,
         exercises=(
             RoutineExercise(
                 id="wall-press",
                 name="Wall Press",
                 image="816483100",
-                reps=_STRENGTH_REPS,
+                reps=_ACTIVATE_REPS,
                 tip=(
                     "Davanti al muro, mani all'altezza delle spalle. Scendi verso "
                     "il muro inspirando, spingi via espirando."
@@ -285,7 +293,7 @@ WRIST_ROUTINE: tuple[RoutineCategory, ...] = (
                 id="overhead-press",
                 name="Overhead Press",
                 image="680868846",
-                reps=_STRENGTH_REPS,
+                reps=_ACTIVATE_REPS,
                 tip=(
                     "Bastone o scopa un po' più larga delle spalle: spingi sopra la "
                     "testa a braccia tese, busto dritto. Variante: un braccio con "
@@ -296,7 +304,7 @@ WRIST_ROUTINE: tuple[RoutineCategory, ...] = (
                 id="bicep-curl",
                 name="Bicep Curl",
                 image="813331431",
-                reps=_STRENGTH_REPS,
+                reps=_ACTIVATE_REPS,
                 tip=(
                     "Bottiglia o lattina in mano, gomito vicino al fianco, pollice "
                     "in su. Porta verso la spalla, riabbassa lentamente."
@@ -306,7 +314,7 @@ WRIST_ROUTINE: tuple[RoutineCategory, ...] = (
                 id="tricep-dip",
                 name="Tricep Dip",
                 image="816483044",
-                reps=_STRENGTH_REPS,
+                reps=_ACTIVATE_REPS,
                 tip=(
                     "Mani sul bordo di sedia o gradino dietro di te: piega i gomiti "
                     "e risali. Tutto il peso va sui polsi: saltalo se ti fa male."
@@ -316,7 +324,7 @@ WRIST_ROUTINE: tuple[RoutineCategory, ...] = (
                 id="supported-row",
                 name="Supported Bent-Over Row",
                 image="560463689",
-                reps=_STRENGTH_REPS,
+                reps=_ACTIVATE_REPS,
                 tip=(
                     "Appoggiati a sedia o tavolo. Peso nell'altra mano: tira verso "
                     "il petto portando indietro la scapola, poi riabbassa."
@@ -326,7 +334,7 @@ WRIST_ROUTINE: tuple[RoutineCategory, ...] = (
                 id="face-pull",
                 name="Face Pull",
                 image="680869462",
-                reps=_STRENGTH_REPS,
+                reps=_ACTIVATE_REPS,
                 tip=(
                     "Elastico: tira verso i lati del viso, gomiti alti. Controlla "
                     "prima che l'elastico sia integro e l'ancoraggio sicuro."
