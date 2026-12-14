@@ -309,6 +309,9 @@ uvx fastapi deploy        # or: fastapi deploy
 #      BASIC_AUTH_USERNAME   = <you>
 #      BASIC_AUTH_PASSWORD   = <strong-password>
 #      CAPTURE_TOKEN         = <32+ random chars>         # optional: the share Shortcut
+#      VAPID_PRIVATE_KEY     = <from `dispensa push-key`>  # optional: timer pushes
+#      VAPID_SUBJECT         = mailto:<you>
+#      PUSH_CRON_TOKEN       = <32+ random chars>         # optional: the minute ping
 #      MCP_OAUTH_ISSUER      = <idp-issuer-url>            # gates /mcp; boot fails if any unset
 #      MCP_OAUTH_JWKS_URI    = <idp-jwks-uri>
 #      MCP_OAUTH_RESOURCE_URL= https://<host>/mcp         # token audience (RFC 8707)
@@ -347,6 +350,37 @@ start an extraction, or open any other page, and it never signs anyone in.
    queue page; a post already in the library comes back as "already in the library".
 
 To revoke the Shortcut, change or empty `CAPTURE_TOKEN` and redeploy.
+
+### "Timer done" notifications: Web Push (D63)
+
+A cooking timer can ring the phone while Dispensa is closed or the phone is
+locked. The browser cannot schedule a notification itself, so the app tells the
+server when each timer ends and the server sends a Web Push at that moment. On
+iPhone this works only for the app added to the Home Screen (iOS 16.4 or later).
+
+1. Make a VAPID key, then set both variables in the FastAPI Cloud dashboard:
+
+   ```bash
+   uv run dispensa push-key       # prints VAPID_PRIVATE_KEY=...
+   ```
+
+   - `VAPID_PRIVATE_KEY`: the printed value.
+   - `VAPID_SUBJECT`: a contact for push services, e.g. `mailto:you@example.com`.
+
+   Changing the key later means every phone has to subscribe again (it happens by
+   itself on the next timer).
+
+2. The server sends each alert on time from memory, but FastAPI Cloud may put an
+   idle app to sleep. A free ping every minute sends anything that was missed:
+   - Set `PUSH_CRON_TOKEN` (32+ random characters, same command as the capture
+     token).
+   - On [cron-job.org](https://cron-job.org), add a job: every minute, `POST
+     https://<host>/api/push/send-due`, header `Authorization: Bearer <token>`.
+     The token can only trigger that send; it reads nothing.
+
+3. On the phone, start a timer in cooking mode and allow notifications when asked.
+   Pausing or removing a timer cancels its alert; an alert more than 10 minutes
+   late is dropped rather than sent.
 
 **Smoke test after deploy:** open the URL (expect a Basic-auth prompt), load a recipe,
 then edit something and redeploy — the edit must survive (proves the DB, not the
