@@ -260,9 +260,10 @@ The in-app queue, which supersedes the earlier scripted capture plans.
     after a week of real use. If Instagram refuses the server most of the time,
     try `curl_cffi` (lets yt-dlp present itself as a browser), then the phone
     Shortcut below.
-  - [ ] Phone, only if the server is refused too often: an iOS Shortcut on the
-    share sheet that reads the post from the phone's own connection and sends
-    link plus caption.
+  - [ ] The share sheet (D63): an iOS Shortcut that appears when sharing an
+    Instagram post and sends the link to `POST /api/instagram/queue` with the
+    capture token. The server reads the caption as usual; the Shortcut can also
+    send a caption when it has one.
   - [x] The caption box stays for posts with no caption, recipes in the comments or
     on a linked website.
 - [ ] A capture token: a second credential that may only add to the queue, so the
@@ -407,43 +408,11 @@ and "kale") does not cross languages, and the canonical tags are not searched at
   the iPhone Clock.
 - [ ] Survive a reload or the phone locking: persist each timer's end time and
   restore on reopen, showing "finished 2 min ago" for one that ended meanwhile.
-- [ ] Decide on notifications: an installed PWA on iOS can receive Web Push, so the
-  server could send "timer done" while the app is closed. It needs a push
-  subscription table and a scheduler, so it is only worth it if the Clock hand-off
-  proves not enough.
-
-### Native iOS shell (proposed, not started)
-
-Reopens D40 and D52 (see D63). The shell is Capacitor around the same web code, for
-the two things a PWA cannot do on iOS: appear in the share sheet, and ring a timer
-while the app is closed without a push server. React Native stays off the board.
-
-- [ ] Decide the loading model. Proposed: the shell loads the deployed site
-  (`server.url`), so the web app stays the one codebase and a deploy updates the phone
-  with no rebuild. Bundling the assets offline would need CORS and a token login
-  first, so it waits for the real login.
-- [ ] Scaffold: `@capacitor/core`, `@capacitor/cli`, `@capacitor/ios` (9.x) as
-  dev-side npm packages, a `capacitor.config.ts`, and an `ios/` Xcode project in the
-  repo. No build step is added for the web app.
-- [ ] Share sheet: a share extension (`@capgo/capacitor-share-target`) that takes an
-  Instagram link and posts it to the existing `POST /api/instagram/queue`. It needs the capture
-  token (Capture queue) so the extension never holds the app password.
-- [ ] Timers: `@capacitor/local-notifications` schedules "timer done" on the phone
-  when a timer starts and cancels it when the timer stops. This replaces the Web Push
-  idea in Cooking timers when running inside the shell.
-- [ ] The web code detects the shell (`Capacitor.isNativePlatform()`) and only then
-  uses native calls; in a browser everything behaves as today.
-- [ ] Distribution: a free Apple account, building from Xcode on the owner's Mac
-  straight to her iPhone (and a second person's, if ever). The signature expires
-  every 7 days, so the app is re-run from Xcode weekly; because the shell loads the
-  live site, only native changes ever need a rebuild. TestFlight and the paid
-  Apple Developer Program (99 USD a year) only if the weekly re-sign gets annoying.
-  The App Store is not a goal.
-- [ ] Keep the share extension free-account friendly: it posts the link to the API
-  itself rather than handing it to the app through an App Group.
-
-Needs the owner: a Mac with Xcode, the Apple account choice, and the first device
-build. Nothing here can be built or tested from a Linux container.
+- [ ] "Timer done" as a Web Push notification while the app is closed (D63). An
+  installed PWA on iOS can receive Web Push; the browser has no way to schedule a
+  local notification, so the server sends it at the end time. Needs VAPID keys, a
+  push subscription table, a pending-alert table keyed by end time, and something
+  that wakes on time to send.
 
 ### Identity: one household per person (not started)
 
@@ -467,6 +436,10 @@ by pointing at the same row, with no membership table or sharing UI now.
 - [ ] AI companion: expiry nudges, a taste profile that ranks gap suggestions, a
   "draft my week" agent. Only after several weeks of real use; not designed now.
 - [ ] pgvector (semantic search uses JSON embeddings plus Python cosine until ~10k rows).
+- [ ] A native shell (Capacitor around the same web code), only if the Shortcut and
+  Web Push fall short (D63). A free Apple account would do (Xcode, re-signed every 7
+  days); TestFlight's 99 USD a year is not needed for one or two people. React Native
+  is off the board.
 - [ ] Screenshot or OCR capture: capture is link plus pasted caption only.
 - [ ] Hourly caption sync in GitHub Actions (dropped: it scripts a flagged account from
   datacenter addresses).
@@ -570,7 +543,7 @@ earlier entry is kept and marked, because the reasoning still matters.
 | D59 | A pantry item has a food group as well as a place. The group is guessed from the name by a pure domain rule (phrases first, then single words, in group order) and the place from the group; whatever the person picks wins. The page groups by type by default. |
 | D60 | Running low is a flag on the pantry item, not a removal: the item stays on the shelf, joins the shopping list under its canonical name, and the list stops treating it as on hand. Recipe search still counts it (there is a little left). It is cleared by hand (swipe again or the editor), not by ticking the list. |
 | D61 | Wrist exercises share the back page's script and log table, split by a `program` column; each page shows only its own progress. Exercise stills are third-party, so they live on Cloudinary, never in this public repo. |
-| D63 | A native iOS shell is back on the roadmap: Capacitor loading the deployed site, for the share sheet and local timer notifications only. Supersedes the "stays deferred" part of D40 and D52; the PWA stays the everyday app in the browser. |
+| D63 | The phone app stays the installed PWA; it gets the share sheet from an iOS Shortcut (with the capture token) and "timer done" from Web Push. A native shell stays deferred (D40, D52) and would use a free Apple account, not TestFlight. |
 
 ## Reference
 
