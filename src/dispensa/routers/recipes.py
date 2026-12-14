@@ -22,7 +22,7 @@ from dispensa.app.save_custom_recipe import save_custom_recipe
 from dispensa.app.search_recipes import search_recipes_semantic
 from dispensa.app.update_recipe import RecipeEdit
 from dispensa.app.update_recipe import update_recipe as update_recipe_use_case
-from dispensa.deps import DepsDep, OpenAIClientDep
+from dispensa.deps import DepsDep, OpenAIClientDep, OwnerDep
 from dispensa.domain.enums import (
     CuisineType,
     Difficulty,
@@ -310,12 +310,18 @@ async def search_recipes_semantic_endpoint(
 
 
 @router.get("/recipes/{code}")
-async def get_recipe(code: str, deps: DepsDep) -> RecipeDetail:
-    """Return the full recipe for code, or 404."""
+async def get_recipe(code: str, deps: DepsDep, owner: OwnerDep) -> RecipeDetail:
+    """Return the full recipe for code, or 404.
+
+    A shared link read by anyone but the owner gets the recipe alone: no notes,
+    no favourite.
+    """
     recipe = deps.recipes.get(code)
     if recipe is None:
         msg = f"Recipe {code!r} not found"
         raise HTTPException(status_code=404, detail=msg)
+    if not owner:
+        return RecipeDetail.model_validate(recipe.model_dump())
     return _detail(recipe, deps=deps)
 
 

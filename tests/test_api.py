@@ -806,6 +806,50 @@ def test_recipe_detail_is_reachable_without_credentials(db_engine: Engine) -> No
     assert response.json()["code"] == "SHR1"
 
 
+def test_shared_recipe_hides_the_owners_notes_and_favourite(db_engine: Engine) -> None:
+    """A visitor reading a shared link gets the recipe, never the owner's layer."""
+    deps = _make_deps(db_engine)
+    deps.recipes.save(_fish_recipe("SHR3"))
+    deps.user_state.set_favorite("SHR3", is_favorite=True)
+    deps.user_state.set_notes("SHR3", notes="less salt next time")
+    client = _credentialed_client(db_engine, ("user", "pass"))
+
+    body = client.get("/api/recipes/SHR3").json()
+
+    assert body["title"] == "Recipe SHR3"
+    assert body["ingredients"] == ["200g salmon", "2 eggs"]
+    assert body["is_favorite"] is False
+    assert body["user_notes"] is None
+
+
+def test_owner_still_sees_notes_and_favourite_on_a_recipe(db_engine: Engine) -> None:
+    """With credentials the same GET carries the owner's notes and favourite."""
+    deps = _make_deps(db_engine)
+    deps.recipes.save(_fish_recipe("SHR4"))
+    deps.user_state.set_favorite("SHR4", is_favorite=True)
+    deps.user_state.set_notes("SHR4", notes="less salt next time")
+    client = _credentialed_client(db_engine, ("user", "pass"))
+
+    body = client.get("/api/recipes/SHR4", auth=("user", "pass")).json()
+
+    assert body["is_favorite"] is True
+    assert body["user_notes"] == "less salt next time"
+
+
+def test_wrong_password_on_a_shared_recipe_is_a_visitor(db_engine: Engine) -> None:
+    """Bad credentials on the public GET still read the recipe, as a visitor."""
+    deps = _make_deps(db_engine)
+    deps.recipes.save(_fish_recipe("SHR5"))
+    deps.user_state.set_notes("SHR5", notes="private")
+    client = _credentialed_client(db_engine, ("user", "pass"))
+
+    response = client.get("/api/recipes/SHR5", auth=("user", "nope"))
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json()["user_notes"] is None
+    assert "set-cookie" not in response.headers
+
+
 def test_recipe_list_still_requires_credentials(db_engine: Engine) -> None:
     """The recipe list (as opposed to one detail page) stays behind the password."""
     client = _credentialed_client(db_engine, ("user", "pass"))
