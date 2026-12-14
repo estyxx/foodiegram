@@ -104,6 +104,7 @@ def create_app(
         BasicAuthMiddleware,
         username=auth.username,
         password=auth.password,
+        capture_token=auth.capture_token,
         login=login,
         clock=clock,
     )

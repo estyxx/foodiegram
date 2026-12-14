@@ -51,12 +51,13 @@ class Deps(BaseModel):
 
 
 class AuthConfig(BaseModel):
-    """HTTP Basic credentials; an empty username disables auth (dev)."""
+    """HTTP Basic credentials and the capture token; empty values switch each off."""
 
     model_config = ConfigDict(frozen=True)
 
     username: str = ""
     password: str = ""
+    capture_token: str = ""
 
 
 def build_deps(database_url: str) -> Deps:
@@ -79,10 +80,18 @@ def build_deps(database_url: str) -> Deps:
 
 
 def auth_from_settings(settings: Settings) -> AuthConfig:
-    """Read Basic-auth credentials off the settings object."""
+    """Read Basic-auth credentials and the capture token off the settings object.
+
+    Raises ConfigurationError for a capture token too short to resist guessing.
+    """
+    token = settings.capture_token
+    if token and len(token) < MIN_SECRET_LENGTH:
+        msg = f"CAPTURE_TOKEN must be at least {MIN_SECRET_LENGTH} characters"
+        raise ConfigurationError(msg)
     return AuthConfig(
         username=settings.basic_auth_username,
         password=settings.basic_auth_password,
+        capture_token=token,
     )
 
 

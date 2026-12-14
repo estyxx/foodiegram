@@ -308,12 +308,45 @@ uvx fastapi deploy        # or: fastapi deploy
 #      DATABASE_URL          = <neon-pooled-url>
 #      BASIC_AUTH_USERNAME   = <you>
 #      BASIC_AUTH_PASSWORD   = <strong-password>
+#      CAPTURE_TOKEN         = <32+ random chars>         # optional: the share Shortcut
 #      MCP_OAUTH_ISSUER      = <idp-issuer-url>            # gates /mcp; boot fails if any unset
 #      MCP_OAUTH_JWKS_URI    = <idp-jwks-uri>
 #      MCP_OAUTH_RESOURCE_URL= https://<host>/mcp         # token audience (RFC 8707)
 #      MCP_OAUTH_ALLOWED_SUBJECTS = <your-idp-user-id>  # only these token subjects may use /mcp
 #      CORS_ALLOW_ORIGINS    = (leave empty — the SPA is same-origin)
 ```
+
+### Share sheet: the iOS Shortcut (D63)
+
+Sharing an Instagram post to Dispensa from the phone is an iOS Shortcut, not a
+native app. It sends the link with the **capture token**, a second credential that
+can only add to the queue (`POST /api/instagram/queue`). It cannot read the queue,
+start an extraction, or open any other page, and it never signs anyone in.
+
+1. Make a token and set it in the FastAPI Cloud dashboard as `CAPTURE_TOKEN`
+   (at least 32 characters; a shorter one stops the app from booting):
+
+   ```bash
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+2. On the iPhone, open Shortcuts and make a new shortcut called "Dispensa":
+   - In its details (the (i) button), turn on **Show in Share Sheet** and set the
+     accepted types to **URLs** only.
+   - **Get URLs from Input** (Shortcut Input).
+   - **Get Contents of URL**: URL `https://<host>/api/instagram/queue`, Method
+     **POST**, Header `Authorization` = `Bearer <your token>`, Request Body
+     **JSON** with one Text field `url` set to the **URLs** variable.
+   - **Get Dictionary Value**: `status` from Contents of URL.
+   - **If** Dictionary Value **has any value**: **Show Notification** "Queued
+     (Dictionary Value)". **Otherwise**: **Get Dictionary Value** `detail` from
+     Contents of URL, then **Show Notification** with it.
+
+3. In Instagram, tap Share on a post or reel, then **Dispensa**. "Queued (ready)"
+   means the caption was read; "Queued (new)" means it waits for a paste on the
+   queue page; a post already in the library comes back as "already in the library".
+
+To revoke the Shortcut, change or empty `CAPTURE_TOKEN` and redeploy.
 
 **Smoke test after deploy:** open the URL (expect a Basic-auth prompt), load a recipe,
 then edit something and redeploy — the edit must survive (proves the DB, not the

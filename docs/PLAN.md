@@ -260,14 +260,15 @@ The in-app queue, which supersedes the earlier scripted capture plans.
     after a week of real use. If Instagram refuses the server most of the time,
     try `curl_cffi` (lets yt-dlp present itself as a browser), then the phone
     Shortcut below.
-  - [ ] The share sheet (D63): an iOS Shortcut that appears when sharing an
+  - [x] The share sheet (D63): an iOS Shortcut that appears when sharing an
     Instagram post and sends the link to `POST /api/instagram/queue` with the
     capture token. The server reads the caption as usual; the Shortcut can also
-    send a caption when it has one.
+    send a caption when it has one. Setup steps in the README.
   - [x] The caption box stays for posts with no caption, recipes in the comments or
     on a linked website.
-- [ ] A capture token: a second credential that may only add to the queue, so the
-  Shortcut never stores the app password.
+- [x] A capture token: a second credential that may only add to the queue, so the
+  Shortcut never stores the app password. `CAPTURE_TOKEN`, sent as a Bearer token,
+  opens `POST /api/instagram/queue` and nothing else, and sets no session cookie.
 - [ ] Retire the local scripts once the queue is in daily use (keep `export` and
   `db dump`). The first real extraction against Neon is still the owner's to run,
   under the spend cap.
