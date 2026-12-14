@@ -407,8 +407,10 @@ and "kale") does not cross languages, and the canonical tags are not searched at
 
 - [x] Timers run while cooking mode is open, keep the screen awake, and hand off to
   the iPhone Clock.
-- [ ] Survive a reload or the phone locking: persist each timer's end time and
+- [x] Survive a reload or the phone locking: persist each timer's end time and
   restore on reopen, showing "finished 2 min ago" for one that ended meanwhile.
+  The cooking session lives in localStorage, comes back closed behind the corner
+  pill, and is dropped after 12 hours.
 - [ ] "Timer done" as a Web Push notification while the app is closed (D63). An
   installed PWA on iOS can receive Web Push; the browser has no way to schedule a
   local notification, so the server sends it at the end time. Needs VAPID keys, a
