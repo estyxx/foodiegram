@@ -260,13 +260,16 @@ The in-app queue, which supersedes the earlier scripted capture plans.
     after a week of real use. If Instagram refuses the server most of the time,
     try `curl_cffi` (lets yt-dlp present itself as a browser), then the phone
     Shortcut below.
-  - [ ] Phone, only if the server is refused too often: an iOS Shortcut on the
-    share sheet that reads the post from the phone's own connection and sends
-    link plus caption.
+  - [ ] Owner: set `CAPTURE_TOKEN` and build the Shortcut on the phone.
+  - [x] The share sheet (D63): an iOS Shortcut that appears when sharing an
+    Instagram post and sends the link to `POST /api/instagram/queue` with the
+    capture token. The server reads the caption as usual; the Shortcut can also
+    send a caption when it has one. Setup steps in the README.
   - [x] The caption box stays for posts with no caption, recipes in the comments or
     on a linked website.
-- [ ] A capture token: a second credential that may only add to the queue, so the
-  Shortcut never stores the app password.
+- [x] A capture token: a second credential that may only add to the queue, so the
+  Shortcut never stores the app password. `CAPTURE_TOKEN`, sent as a Bearer token,
+  opens `POST /api/instagram/queue` and nothing else, and sets no session cookie.
 - [ ] Retire the local scripts once the queue is in daily use (keep `export` and
   `db dump`). The first real extraction against Neon is still the owner's to run,
   under the spend cap.
@@ -405,12 +408,20 @@ and "kale") does not cross languages, and the canonical tags are not searched at
 
 - [x] Timers run while cooking mode is open, keep the screen awake, and hand off to
   the iPhone Clock.
-- [ ] Survive a reload or the phone locking: persist each timer's end time and
+- [x] Survive a reload or the phone locking: persist each timer's end time and
   restore on reopen, showing "finished 2 min ago" for one that ended meanwhile.
-- [ ] Decide on notifications: an installed PWA on iOS can receive Web Push, so the
-  server could send "timer done" while the app is closed. It needs a push
-  subscription table and a scheduler, so it is only worth it if the Clock hand-off
-  proves not enough.
+  The cooking session lives in localStorage, comes back closed behind the corner
+  pill, and is dropped after 12 hours.
+- [x] "Timer done" as a Web Push notification while the app is closed (D63). An
+  installed PWA on iOS can receive Web Push; the browser has no way to schedule a
+  local notification, so the server sends it at the end time. Each timer carries
+  its own push id; starting, resuming or extending it PUTs a `timer_alerts` row
+  (with the browser's subscription), pausing or removing it deletes the row. The
+  server wakes itself at the due time, and a free cron-job.org ping each minute
+  (`POST /api/push/send-due` with `PUSH_CRON_TOKEN`) sends anything it missed while
+  asleep. Late by more than 10 minutes means dropped. Setup in the README.
+- [ ] Turn it on in production: `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`,
+  `PUSH_CRON_TOKEN`, the cron-job.org job, and one real timer on the phone.
 
 ### Identity: one household per person (not started)
 
@@ -434,8 +445,10 @@ by pointing at the same row, with no membership table or sharing UI now.
 - [ ] AI companion: expiry nudges, a taste profile that ranks gap suggestions, a
   "draft my week" agent. Only after several weeks of real use; not designed now.
 - [ ] pgvector (semantic search uses JSON embeddings plus Python cosine until ~10k rows).
-- [ ] A native shell (Capacitor around the same web code) until a share-sheet or
-  notification need is real. React Native is off the board.
+- [ ] A native shell (Capacitor around the same web code), only if the Shortcut and
+  Web Push fall short (D63). A free Apple account would do (Xcode, re-signed every 7
+  days); TestFlight's 99 USD a year is not needed for one or two people. React Native
+  is off the board.
 - [ ] Screenshot or OCR capture: capture is link plus pasted caption only.
 - [ ] Hourly caption sync in GitHub Actions (dropped: it scripts a flagged account from
   datacenter addresses).
@@ -539,6 +552,7 @@ earlier entry is kept and marked, because the reasoning still matters.
 | D59 | A pantry item has a food group as well as a place. The group is guessed from the name by a pure domain rule (phrases first, then single words, in group order) and the place from the group; whatever the person picks wins. The page groups by type by default. |
 | D60 | Running low is a flag on the pantry item, not a removal: the item stays on the shelf, joins the shopping list under its canonical name, and the list stops treating it as on hand. Recipe search still counts it (there is a little left). It is cleared by hand (swipe again or the editor), not by ticking the list. |
 | D61 | Wrist exercises share the back page's script and log table, split by a `program` column; each page shows only its own progress. Exercise stills are third-party, so they live on Cloudinary, never in this public repo. |
+| D63 | The phone app stays the installed PWA; it gets the share sheet from an iOS Shortcut (with the capture token) and "timer done" from Web Push (pywebpush, sent in-process at the due time with a free minute ping from cron-job.org as the backstop). A native shell stays deferred (D40, D52) and would use a free Apple account, not TestFlight. |
 
 ## Reference
 

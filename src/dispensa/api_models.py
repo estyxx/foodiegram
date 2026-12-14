@@ -541,3 +541,45 @@ class QueueExtractResult(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     count: int
+
+
+class PushKeys(BaseModel):
+    """The encryption keys of a browser push subscription."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    p256dh: str
+    auth: str
+
+
+class PushSubscriptionIn(BaseModel):
+    """A browser's PushSubscription.toJSON(), as the service worker hands it over."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    endpoint: str = Field(pattern=r"^https://")
+    keys: PushKeys
+
+
+class TimerAlertIn(BaseModel):
+    """PUT body: ring this subscription when the timer has `seconds` left to run."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    subscription: PushSubscriptionIn
+    label: str = Field(min_length=1, max_length=120)
+    seconds: float = Field(gt=0, le=24 * 60 * 60)
+
+
+class PushKeyOut(BaseModel):
+    """The VAPID public key a browser subscribes with."""
+
+    public_key: str
+
+
+class SendDueOut(BaseModel):
+    """What one pass over the due timer alerts did."""
+
+    sent: int
+    dropped: int
+    retrying: int

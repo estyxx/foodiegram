@@ -21,6 +21,7 @@ from dispensa.storage.plans_db import PlanRepository
 from dispensa.storage.recipes_db import RecipeRepository
 from dispensa.storage.settings_db import SettingsRepository
 from dispensa.storage.targets_db import TargetRepository
+from dispensa.storage.timer_alerts_db import TimerAlertRepository
 from dispensa.storage.user_state_db import UserStateRepository
 
 _SECRET = "s" * 40
@@ -83,6 +84,7 @@ def _client(
             exercise_log=ExerciseLogRepository(db_engine),
             pending=PendingLinkRepository(db_engine),
             batches=BatchRepository(db_engine),
+            timer_alerts=TimerAlertRepository(db_engine),
         ),
         auth=auth,
         login=_CONFIG,

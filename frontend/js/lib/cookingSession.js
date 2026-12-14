@@ -1,5 +1,14 @@
 // @ts-check
 
+import {
+  STORAGE_KEY,
+  highestTimerNumber,
+  restoreSession,
+  serializeSession,
+  settleTimer,
+} from "./cookingPersist.js";
+import { askPermission, syncTimerAlerts } from "./timerPush.js";
+
 /** @typedef {import("../api/client.js").RecipeDetail} RecipeDetail */
 /**
  * @typedef {object} CookTimer
@@ -12,6 +21,8 @@
  * @property {number} endAt epoch ms it ends at while running
  * @property {boolean} running
  * @property {boolean} done
+ * @property {number | null} [endedAt] epoch ms it rang, once done
+ * @property {string} [pushId] names its "time's up" push on the server
  */
 /**
  * @typedef {object} CookSession
@@ -36,14 +47,14 @@ const MINUTE_MS = 60_000;
  * while the rest of the app is used.
  * @type {CookSession | null}
  */
-let session = null;
+let session = load();
 
 /** @type {Set<(event: CookEvent) => void>} */
 const listeners = new Set();
 
 /** @type {number | null} */
 let ticker = null;
-let nextId = 0;
+let nextId = session === null ? 0 : highestTimerNumber(session.timers);
 
 /** @type {AudioContext | null} */
 let audio = null;
@@ -146,6 +157,7 @@ export function toggleIngredient(index) {
  */
 export function startTimer({ seconds, label, step }) {
   unlockAudio();
+  askPermission();
   nextId += 1;
   const id = `t${nextId}`;
   /** @type {CookTimer} */
@@ -159,6 +171,8 @@ export function startTimer({ seconds, label, step }) {
     endAt: Date.now() + seconds * 1000,
     running: true,
     done: false,
+    endedAt: null,
+    pushId: crypto.randomUUID(),
   };
   setTimers((timers) => [...timers, timer]);
   emit({ type: "announce", message: `${label} timer started.` });
@@ -202,6 +216,7 @@ export function addMinute(id) {
         return {
           ...t,
           done: false,
+          endedAt: null,
           running: true,
           total: 60,
           remaining: 60,
@@ -261,13 +276,44 @@ function setTimers(change) {
   if (session === null) {
     return;
   }
-  session = { ...session, timers: change(session.timers) };
+  const before = session.timers;
+  session = { ...session, timers: change(before) };
+  syncTimerAlerts(before, session.timers);
   syncTicker();
   emit({ type: "change" });
 }
 
+/**
+ * Read the session saved before a reload or the phone locking.
+ * @returns {CookSession | null}
+ */
+function load() {
+  try {
+    return restoreSession(localStorage.getItem(STORAGE_KEY), Date.now());
+  } catch {
+    // No storage (private mode, tests in node): start without a session.
+    return null;
+  }
+}
+
+/** Keep the session across reloads; a full or blocked storage only loses that. */
+function save() {
+  try {
+    if (session === null) {
+      localStorage.removeItem(STORAGE_KEY);
+    } else {
+      localStorage.setItem(STORAGE_KEY, serializeSession(session, Date.now()));
+    }
+  } catch {
+    // Storage refused: the session still works for this page's lifetime.
+  }
+}
+
 /** @param {CookEvent} event */
 function emit(event) {
+  if (event.type === "change") {
+    save();
+  }
   for (const listener of listeners) {
     listener(event);
   }
@@ -292,11 +338,11 @@ function tick() {
   /** @type {CookTimer[]} */
   const fired = [];
   const timers = session.timers.map((t) => {
-    if (!t.running || t.endAt > now) {
-      return t;
+    const settled = settleTimer(t, now);
+    if (settled !== t) {
+      fired.push(t);
     }
-    fired.push(t);
-    return { ...t, running: false, done: true, remaining: 0 };
+    return settled;
   });
   if (fired.length === 0) {
     emit({ type: "tick" });
@@ -311,6 +357,9 @@ function tick() {
     message: fired.map((t) => `${t.label} timer done.`).join(" "),
   });
 }
+
+// Restored running timers need the clock from the first frame.
+syncTicker();
 
 /**
  * Browsers only allow sound after a gesture, so the audio context is created

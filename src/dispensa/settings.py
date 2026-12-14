@@ -73,6 +73,19 @@ class Settings(BaseSettings):
     # HTTP Basic auth over the whole app (D13). Empty username disables auth (dev).
     basic_auth_username: str = ""
     basic_auth_password: str = ""
+    # A narrow credential for the iOS share-sheet Shortcut: it may only add a link
+    # to the capture queue, never read or change anything else. Empty = off.
+    # At least 32 characters when set.
+    capture_token: str = ""
+
+    # Web Push for "timer done" (D63). Off unless both are set. The private key is
+    # base64url raw, made with `dispensa push-key`; the subject is a mailto: or
+    # https: contact that push services can reach about abuse.
+    vapid_private_key: str = ""
+    vapid_subject: str = ""
+    # Lets an outside scheduler (cron-job.org, every minute) send due alerts the
+    # in-process timer missed while the server slept. Empty = that door is shut.
+    push_cron_token: str = ""
 
     # Web login through WorkOS AuthKit, replacing the shared password. On only
     # when all four are set (a partial set refuses to boot). The API key and the

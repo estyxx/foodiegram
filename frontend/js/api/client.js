@@ -765,3 +765,52 @@ export async function updateRecipe(code, patch) {
   });
   return /** @type {RecipeDetail} */ (result);
 }
+
+/**
+ * The VAPID public key for Web Push, or null when the server has push off.
+ * @returns {Promise<string | null>}
+ */
+export async function getPushKey() {
+  const res = await fetch(`${API_BASE}/push/key`);
+  if (res.status === 404) {
+    return null;
+  }
+  if (!res.ok) {
+    throw new ApiError(res.status, "/push/key");
+  }
+  const body = /** @type {{ public_key: string }} */ (await res.json());
+  return body.public_key;
+}
+
+/**
+ * Ask the server to push "time's up" to this browser in `seconds`.
+ * @param {string} id
+ * @param {PushSubscriptionJSON} subscription
+ * @param {string} label
+ * @param {number} seconds
+ * @returns {Promise<void>}
+ */
+export async function putTimerAlert(id, subscription, label, seconds) {
+  const res = await fetch(`${API_BASE}/push/alerts/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ subscription, label, seconds }),
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status, "/push/alerts");
+  }
+}
+
+/**
+ * Cancel a timer's push.
+ * @param {string} id
+ * @returns {Promise<void>}
+ */
+export async function deleteTimerAlert(id) {
+  const res = await fetch(`${API_BASE}/push/alerts/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status, "/push/alerts");
+  }
+}

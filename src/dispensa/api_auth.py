@@ -60,6 +60,13 @@ _RECIPE_DETAIL = re.compile(r"^/api/recipes/([^/]+)$")
 _RESERVED_RECIPE_ROUTES = frozenset({"count", "index", "semantic"})
 _HEALTH_PATH = "/api/health"
 
+# Narrow Bearer tokens (D63), each opening exactly one POST: the capture token lets
+# the iOS Shortcut add a link to the queue, the push cron token lets an outside
+# scheduler send due timer alerts. Neither is a login.
+CAPTURE_PATH = "/api/instagram/queue"
+PUSH_CRON_PATH = "/api/push/send-due"
+_BEARER = "Bearer "
+
 
 def _is_public(request: Request) -> bool:
     """Return True for the SPA shell, the shallow health check, and a recipe GET."""
@@ -92,6 +99,16 @@ def _authorized(header: str | None, *, username: str, password: str) -> bool:
     user_ok = secrets.compare_digest(got_user, username)
     password_ok = secrets.compare_digest(got_password, password)
     return user_ok and password_ok
+
+
+def _token_ok(request: Request, *, token: str, path: str) -> bool:
+    """Return True when the request is a POST to path carrying that Bearer token."""
+    if not token or request.method != "POST" or request.url.path != path:
+        return False
+    header = request.headers.get("Authorization")
+    if header is None or not header.startswith(_BEARER):
+        return False
+    return secrets.compare_digest(header.removeprefix(_BEARER), token)
 
 
 def _session_key(*, username: str, password: str) -> bytes:
@@ -141,6 +158,8 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
         *,
         username: str,
         password: str,
+        capture_token: str = "",
+        push_cron_token: str = "",
         login: LoginConfig | None = None,
         clock: Callable[[], float] = time.time,
     ) -> None:
@@ -151,6 +170,7 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
         super().__init__(app)  # type: ignore[arg-type]  # reason: Starlette ASGIApp
         self._username = username
         self._password = password
+        self._tokens = ((capture_token, CAPTURE_PATH), (push_cron_token, PUSH_CRON_PATH))
         self._login = login
         self._clock = clock
         self._key = (
@@ -164,6 +184,11 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
     ) -> Response:
         """Pass through when auth is off or the request is public; else demand creds."""
         if (not self._username and self._login is None) or _is_public(request):
+            return await call_next(request)
+        if any(
+            _token_ok(request, token=token, path=path) for token, path in self._tokens
+        ):
+            # No session cookie: each token stays a one-door key, not a login.
             return await call_next(request)
         now = self._clock()
         session = self._signed_in(request, now=now)

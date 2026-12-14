@@ -16,6 +16,7 @@ from dispensa.storage.plans_db import PlanRepository
 from dispensa.storage.recipes_db import RecipeRepository
 from dispensa.storage.settings_db import SettingsRepository
 from dispensa.storage.targets_db import TargetRepository
+from dispensa.storage.timer_alerts_db import TimerAlertRepository
 from dispensa.storage.user_state_db import UserStateRepository
 
 
@@ -38,6 +39,7 @@ def _client(
         exercise_log=ExerciseLogRepository(engine),
         pending=PendingLinkRepository(engine),
         batches=BatchRepository(engine),
+        timer_alerts=TimerAlertRepository(engine),
     )
     return TestClient(create_app(deps=deps, auth=auth), base_url=base_url)
 
