@@ -30,6 +30,7 @@ from dispensa.routers import (
     meta,
     pantry,
     plans,
+    push,
     recipes,
     targets,
 )
@@ -105,6 +106,7 @@ def create_app(
         username=auth.username,
         password=auth.password,
         capture_token=auth.capture_token,
+        push_cron_token=auth.push_cron_token,
         login=login,
         clock=clock,
     )
@@ -134,6 +136,7 @@ def create_app(
     app.include_router(meta.router)
     app.include_router(exercise_log.router)
     app.include_router(instagram.router)
+    app.include_router(push.router)
     if login is not None:
         app.include_router(
             build_login_router(

@@ -20,6 +20,7 @@ from dispensa.storage.plans_db import PlanRepository
 from dispensa.storage.recipes_db import RecipeRepository
 from dispensa.storage.settings_db import SettingsRepository
 from dispensa.storage.targets_db import TargetRepository
+from dispensa.storage.timer_alerts_db import TimerAlertRepository
 from dispensa.storage.user_state_db import UserStateRepository
 
 _MONDAY = date(2024, 1, 1)
@@ -40,6 +41,7 @@ def _deps(engine: Engine) -> Deps:
         exercise_log=ExerciseLogRepository(engine),
         pending=PendingLinkRepository(engine),
         batches=BatchRepository(engine),
+        timer_alerts=TimerAlertRepository(engine),
     )
 
 

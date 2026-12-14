@@ -20,6 +20,7 @@ from dispensa.app import (
 from dispensa.domain.errors import DispensaError
 from dispensa.domain.exercise_log import ExerciseProgram
 from dispensa.images import configure, upload_thumbnail
+from dispensa.notify import generate_vapid_key, public_key_for
 from dispensa.settings import Settings
 from dispensa.storage import maintenance
 from dispensa.storage.batches_db import BatchRepository
@@ -614,6 +615,14 @@ def exercises_upload_images(
         typer.echo(f"failed: {exercise_id}", err=True)
     if report.failed:
         raise typer.Exit(code=1)
+
+
+@app.command("push-key")
+def push_key() -> None:
+    """Print a new VAPID private key for VAPID_PRIVATE_KEY, and its public half."""
+    private_key = generate_vapid_key()
+    typer.echo(f"VAPID_PRIVATE_KEY={private_key}")
+    typer.echo(f"public key (served at /api/push/key): {public_key_for(private_key)}")
 
 
 def main() -> None:

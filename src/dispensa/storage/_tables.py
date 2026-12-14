@@ -229,6 +229,20 @@ class PendingLinkRow(SQLModel, table=True):
     imported_at: datetime | None = None
 
 
+class TimerAlertRow(SQLModel, table=True):
+    """A pending "timer done" Web Push; deleted once sent or dropped (D63)."""
+
+    __tablename__ = "timer_alerts"
+
+    id: str = Field(primary_key=True)
+    endpoint: str
+    p256dh: str
+    auth: str
+    title: str
+    body: str
+    due_at: datetime = Field(index=True)
+
+
 class BatchRunRow(SQLModel, table=True):
     """A submitted OpenAI extraction batch and the recipe codes it carries."""
 
