@@ -433,9 +433,14 @@ while the app is closed without a push server. React Native stays off the board.
   idea in Cooking timers when running inside the shell.
 - [ ] The web code detects the shell (`Capacitor.isNativePlatform()`) and only then
   uses native calls; in a browser everything behaves as today.
-- [ ] Distribution: build from Xcode on the owner's Mac. A free Apple account runs it
-  on one's own iPhone but the signature expires every 7 days; TestFlight needs the
-  paid Apple Developer Program (99 USD a year). The App Store is not a goal.
+- [ ] Distribution: a free Apple account, building from Xcode on the owner's Mac
+  straight to her iPhone (and a second person's, if ever). The signature expires
+  every 7 days, so the app is re-run from Xcode weekly; because the shell loads the
+  live site, only native changes ever need a rebuild. TestFlight and the paid
+  Apple Developer Program (99 USD a year) only if the weekly re-sign gets annoying.
+  The App Store is not a goal.
+- [ ] Keep the share extension free-account friendly: it posts the link to the API
+  itself rather than handing it to the app through an App Group.
 
 Needs the owner: a Mac with Xcode, the Apple account choice, and the first device
 build. Nothing here can be built or tested from a Linux container.
