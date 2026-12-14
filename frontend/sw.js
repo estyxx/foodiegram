@@ -1,6 +1,6 @@
 // Dispensa service worker: an offline app shell and the last-loaded data, while
 // staying fresh online (network-first, falling back to cache only when offline).
-const CACHE = "dispensa-v4";
+const CACHE = "dispensa-v5";
 
 // The app shell: enough to open offline and render the frame. The rest of the JS
 // modules and any data are cached at runtime on first online use.
@@ -83,6 +83,42 @@ self.addEventListener("fetch", (event) => {
         }
         throw error;
       }
+    })(),
+  );
+});
+
+// "Time's up" from the server (D63), while the app is closed or the phone locked.
+// iOS requires every push to show a notification, so there is no silent path.
+self.addEventListener("push", (event) => {
+  /** @type {{ title?: string, body?: string, tag?: string }} */
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    message = {};
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || "Dispensa", {
+      body: message.body || "",
+      tag: message.tag,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+    }),
+  );
+});
+
+// Tapping the notification brings the app back, or opens it.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const open = windows.find((client) => "focus" in client);
+      if (open) {
+        await open.focus();
+        return;
+      }
+      await self.clients.openWindow("/");
     })(),
   );
 });

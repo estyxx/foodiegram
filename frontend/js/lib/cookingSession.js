@@ -7,6 +7,7 @@ import {
   serializeSession,
   settleTimer,
 } from "./cookingPersist.js";
+import { askPermission, syncTimerAlerts } from "./timerPush.js";
 
 /** @typedef {import("../api/client.js").RecipeDetail} RecipeDetail */
 /**
@@ -21,6 +22,7 @@ import {
  * @property {boolean} running
  * @property {boolean} done
  * @property {number | null} [endedAt] epoch ms it rang, once done
+ * @property {string} [pushId] names its "time's up" push on the server
  */
 /**
  * @typedef {object} CookSession
@@ -155,6 +157,7 @@ export function toggleIngredient(index) {
  */
 export function startTimer({ seconds, label, step }) {
   unlockAudio();
+  askPermission();
   nextId += 1;
   const id = `t${nextId}`;
   /** @type {CookTimer} */
@@ -169,6 +172,7 @@ export function startTimer({ seconds, label, step }) {
     running: true,
     done: false,
     endedAt: null,
+    pushId: crypto.randomUUID(),
   };
   setTimers((timers) => [...timers, timer]);
   emit({ type: "announce", message: `${label} timer started.` });
@@ -272,7 +276,9 @@ function setTimers(change) {
   if (session === null) {
     return;
   }
-  session = { ...session, timers: change(session.timers) };
+  const before = session.timers;
+  session = { ...session, timers: change(before) };
+  syncTimerAlerts(before, session.timers);
   syncTicker();
   emit({ type: "change" });
 }
