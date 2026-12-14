@@ -412,6 +412,34 @@ and "kale") does not cross languages, and the canonical tags are not searched at
   subscription table and a scheduler, so it is only worth it if the Clock hand-off
   proves not enough.
 
+### Native iOS shell (proposed, not started)
+
+Reopens D40 and D52 (see D63). The shell is Capacitor around the same web code, for
+the two things a PWA cannot do on iOS: appear in the share sheet, and ring a timer
+while the app is closed without a push server. React Native stays off the board.
+
+- [ ] Decide the loading model. Proposed: the shell loads the deployed site
+  (`server.url`), so the web app stays the one codebase and a deploy updates the phone
+  with no rebuild. Bundling the assets offline would need CORS and a token login
+  first, so it waits for the real login.
+- [ ] Scaffold: `@capacitor/core`, `@capacitor/cli`, `@capacitor/ios` (9.x) as
+  dev-side npm packages, a `capacitor.config.ts`, and an `ios/` Xcode project in the
+  repo. No build step is added for the web app.
+- [ ] Share sheet: a share extension (`@capgo/capacitor-share-target`) that takes an
+  Instagram link and posts it to the existing `POST /api/instagram/queue`. It needs the capture
+  token (Capture queue) so the extension never holds the app password.
+- [ ] Timers: `@capacitor/local-notifications` schedules "timer done" on the phone
+  when a timer starts and cancels it when the timer stops. This replaces the Web Push
+  idea in Cooking timers when running inside the shell.
+- [ ] The web code detects the shell (`Capacitor.isNativePlatform()`) and only then
+  uses native calls; in a browser everything behaves as today.
+- [ ] Distribution: build from Xcode on the owner's Mac. A free Apple account runs it
+  on one's own iPhone but the signature expires every 7 days; TestFlight needs the
+  paid Apple Developer Program (99 USD a year). The App Store is not a goal.
+
+Needs the owner: a Mac with Xcode, the Apple account choice, and the first device
+build. Nothing here can be built or tested from a Linux container.
+
 ### Identity: one household per person (not started)
 
 The biggest remaining block.
@@ -434,8 +462,6 @@ by pointing at the same row, with no membership table or sharing UI now.
 - [ ] AI companion: expiry nudges, a taste profile that ranks gap suggestions, a
   "draft my week" agent. Only after several weeks of real use; not designed now.
 - [ ] pgvector (semantic search uses JSON embeddings plus Python cosine until ~10k rows).
-- [ ] A native shell (Capacitor around the same web code) until a share-sheet or
-  notification need is real. React Native is off the board.
 - [ ] Screenshot or OCR capture: capture is link plus pasted caption only.
 - [ ] Hourly caption sync in GitHub Actions (dropped: it scripts a flagged account from
   datacenter addresses).
@@ -539,6 +565,7 @@ earlier entry is kept and marked, because the reasoning still matters.
 | D59 | A pantry item has a food group as well as a place. The group is guessed from the name by a pure domain rule (phrases first, then single words, in group order) and the place from the group; whatever the person picks wins. The page groups by type by default. |
 | D60 | Running low is a flag on the pantry item, not a removal: the item stays on the shelf, joins the shopping list under its canonical name, and the list stops treating it as on hand. Recipe search still counts it (there is a little left). It is cleared by hand (swipe again or the editor), not by ticking the list. |
 | D61 | Wrist exercises share the back page's script and log table, split by a `program` column; each page shows only its own progress. Exercise stills are third-party, so they live on Cloudinary, never in this public repo. |
+| D63 | A native iOS shell is back on the roadmap: Capacitor loading the deployed site, for the share sheet and local timer notifications only. Supersedes the "stays deferred" part of D40 and D52; the PWA stays the everyday app in the browser. |
 
 ## Reference
 
