@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { alertChanges, keyBytes } from "../js/lib/timerAlerts.js";
+import { keyBytes } from "../js/lib/push.js";
+import { alertChanges } from "../js/lib/timerAlerts.js";
 
 const NOW = 1_800_000_000_000;
 
@@ -28,7 +29,7 @@ function timer(over) {
 
 test("a new running timer schedules its push", () => {
   assert.deepEqual(alertChanges([], [timer({})], NOW), {
-    schedule: [{ id: "p1", label: "Pasta", seconds: 600 }],
+    schedule: [{ id: "p1", label: "Pasta", endAt: NOW + 600_000 }],
     cancel: [],
   });
 });
@@ -39,13 +40,13 @@ test("a paused timer cancels its push and resuming schedules it again", () => {
   assert.deepEqual(alertChanges([running], [paused], NOW), { schedule: [], cancel: ["p1"] });
   const resumed = timer({ endAt: NOW + 300_000 });
   assert.deepEqual(alertChanges([paused], [resumed], NOW).schedule, [
-    { id: "p1", label: "Pasta", seconds: 300 },
+    { id: "p1", label: "Pasta", endAt: NOW + 300_000 },
   ]);
 });
 
 test("a minute more moves the push", () => {
   const later = timer({ endAt: NOW + 660_000 });
-  assert.equal(alertChanges([timer({})], [later], NOW).schedule[0].seconds, 660);
+  assert.equal(alertChanges([timer({})], [later], NOW).schedule[0].endAt, NOW + 660_000);
 });
 
 test("removing a running timer cancels; a rung or untouched one changes nothing", () => {

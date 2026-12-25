@@ -7,7 +7,8 @@ import {
   serializeSession,
   settleTimer,
 } from "./cookingPersist.js";
-import { askPermission, syncTimerAlerts } from "./timerPush.js";
+import { askPermission } from "./push.js";
+import { syncTimerAlerts } from "./timerPush.js";
 
 /** @typedef {import("../api/client.js").RecipeDetail} RecipeDetail */
 /**

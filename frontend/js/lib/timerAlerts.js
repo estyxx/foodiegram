@@ -4,7 +4,7 @@
 
 /**
  * @typedef {object} AlertChanges
- * @property {{ id: string, label: string, seconds: number }[]} schedule
+ * @property {{ id: string, label: string, endAt: number }[]} schedule
  * @property {string[]} cancel
  */
 
@@ -30,9 +30,12 @@ export function alertChanges(before, after, now) {
       continue;
     }
     if (timer.running && (!old?.running || old.endAt !== timer.endAt)) {
-      const seconds = (timer.endAt - now) / 1000;
-      if (seconds > 0) {
-        changes.schedule.push({ id: timer.pushId, label: timer.label, seconds });
+      if (timer.endAt > now) {
+        changes.schedule.push({
+          id: timer.pushId,
+          label: timer.label,
+          endAt: timer.endAt,
+        });
       }
     } else if (old?.running && !timer.running && !timer.done) {
       changes.cancel.push(timer.pushId);
@@ -44,15 +47,4 @@ export function alertChanges(before, after, now) {
     }
   }
   return changes;
-}
-
-/**
- * The base64url VAPID key as the bytes PushManager.subscribe wants.
- * @param {string} key
- * @returns {Uint8Array<ArrayBuffer>}
- */
-export function keyBytes(key) {
-  const padded = `${key}${"=".repeat((4 - (key.length % 4)) % 4)}`;
-  const binary = atob(padded.replaceAll("-", "+").replaceAll("_", "/"));
-  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
