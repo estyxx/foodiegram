@@ -14,6 +14,10 @@ SESSION_SECONDS = 30 * 24 * 60 * 60
 # A session secret shorter than this is refused at startup: the cookie's HMAC is
 # only as strong as its key.
 MIN_SECRET_LENGTH = 32
+# The request.state attribute the auth middleware sets: True when the request
+# comes from the owner (signed in, Basic credentials, or auth off). A shared
+# recipe link opened by anyone else is answered without the owner's layer.
+OWNER_STATE = "owner"
 
 
 class LoginConfig(BaseModel):

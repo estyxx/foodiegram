@@ -10,6 +10,7 @@ from dispensa.api_login import LoginExchangeError, LoginUser
 from dispensa.api_session import LoginConfig, LoginSession, issue_login_session
 from dispensa.deps import AuthConfig, Deps, login_from_settings
 from dispensa.domain.errors import ConfigurationError
+from dispensa.domain.models import Recipe
 from dispensa.settings import Settings
 from dispensa.storage.batches_db import BatchRepository
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
@@ -251,6 +252,39 @@ def test_share_link_and_shell_stay_public(db_engine: Engine) -> None:
     assert client.get("/").status_code == HTTPStatus.OK
     # Reaches the route (404: no such recipe) rather than stopping at 401.
     assert client.get("/api/recipes/NOPE").status_code == HTTPStatus.NOT_FOUND
+
+
+def test_shared_recipe_shows_notes_only_to_the_signed_in_owner(
+    db_engine: Engine,
+) -> None:
+    """The same link reads the owner's notes when signed in and hides them when not."""
+    recipes = RecipeRepository(db_engine)
+    recipes.save(
+        Recipe(
+            code="SHL1",
+            pk="1",
+            post_url="https://instagram.com/p/SHL1/",
+            caption=None,
+            title="Shared",
+            ingredients=["1 egg"],
+            instructions=["cook"],
+        ),
+    )
+    state = UserStateRepository(db_engine)
+    state.set_favorite("SHL1", is_favorite=True)
+    state.set_notes("SHL1", notes="the owner's note")
+    visitor = _client(db_engine)
+    owner = _client(db_engine)
+    _sign_in(owner)
+
+    seen_by_visitor = visitor.get("/api/recipes/SHL1").json()
+    seen_by_owner = owner.get("/api/recipes/SHL1").json()
+
+    assert seen_by_visitor["title"] == "Shared"
+    assert seen_by_visitor["user_notes"] is None
+    assert seen_by_visitor["is_favorite"] is False
+    assert seen_by_owner["user_notes"] == "the owner's note"
+    assert seen_by_owner["is_favorite"] is True
 
 
 def test_basic_auth_still_works_beside_the_login(db_engine: Engine) -> None:
