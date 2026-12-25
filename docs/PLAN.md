@@ -325,13 +325,15 @@ review of the auth code; ordered by how much each one exposes.
   stays behind a setting for one release as the way back (D43), then goes. It also
   retires two weaknesses at once: unlimited guesses on one password, and Basic
   credentials that browsers attach on their own.
-- [ ] Keep sharing, on purpose. A recipe link (`/#recipe/{code}`) stays readable
+- [x] Keep sharing, on purpose (D62). A recipe link (`/#recipe/{code}`) stays readable
   without signing in, so a recipe can be sent to a friend. What a friend sees is the
   recipe itself: title, photo, ingredients, method, source. The owner's layer
   (notes, favourite, anything from the plan or pantry) is returned only to a signed-in
   request. The notes hold nothing sensitive today, so this is tidiness and a rule for
   later features more than an urgent fix: public means the recipe, never the owner's
-  state.
+  state. The auth layer marks each request as the owner's or not (web login, Basic
+  credentials, or auth off) without demanding credentials on the public GET; the
+  recipe route answers anyone else with no notes and no favourite.
 - [ ] (Moot once Basic auth is retired.) Until the login lands, slow down password guessing: answer 429 after a handful
   of failed attempts from one address. Skip it if the login ships first.
 - [x] Close `/docs`, `/redoc` and `/openapi.json`, which are public because only
@@ -460,10 +462,9 @@ by pointing at the same row, with no membership table or sharing UI now.
 
 In priority order, the first actionable items:
 
-1. **A real login instead of the password**: WorkOS web login with a session cookie
-   and an allow-list, Basic auth kept behind a setting for one release. With it, the
-   quick wins: close the API docs, add security headers, and keep the owner's notes
-   and favourites out of the public share link (sharing itself stays).
+1. **A real login instead of the password**: done, with its quick wins (API docs
+   closed, security headers, the share link carries the recipe only, D62). Left:
+   retire Basic auth once the login has run for a release (D43).
 2. **Capture without pasting**: built (D57). What is left is judging the
    success rate from the logs, and the capture token if a Shortcut is ever needed.
 3. **Cross-language search**: search the canonical tags, then grow the synonym list
@@ -552,6 +553,7 @@ earlier entry is kept and marked, because the reasoning still matters.
 | D59 | A pantry item has a food group as well as a place. The group is guessed from the name by a pure domain rule (phrases first, then single words, in group order) and the place from the group; whatever the person picks wins. The page groups by type by default. |
 | D60 | Running low is a flag on the pantry item, not a removal: the item stays on the shelf, joins the shopping list under its canonical name, and the list stops treating it as on hand. Recipe search still counts it (there is a little left). It is cleared by hand (swipe again or the editor), not by ticking the list. |
 | D61 | Wrist exercises share the back page's script and log table, split by a `program` column; each page shows only its own progress. Exercise stills are third-party, so they live on Cloudinary, never in this public repo. |
+| D62 | A shared recipe link returns the recipe alone to anyone but the owner: no notes, no favourite. The auth middleware records on each request whether it is the owner's and the route reads that, failing closed when unmarked; the public GET never demands credentials or renews a cookie. `edited_fields` and `archived` stay in the shared payload as part of the recipe. |
 | D63 | The phone app stays the installed PWA; it gets the share sheet from an iOS Shortcut (with the capture token) and "timer done" from Web Push (pywebpush, sent in-process at the due time with a free minute ping from cron-job.org as the backstop). A native shell stays deferred (D40, D52) and would use a free Apple account, not TestFlight. |
 
 ## Reference

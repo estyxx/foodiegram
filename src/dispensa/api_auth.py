@@ -13,6 +13,7 @@ from starlette.status import HTTP_401_UNAUTHORIZED
 
 from dispensa.api_session import (
     LOGIN_COOKIE,
+    OWNER_STATE,
     SESSION_SECONDS,
     LoginConfig,
     LoginSession,
@@ -49,9 +50,11 @@ _KEY_BYTES = 32
 
 # A recipe's own code doubles as its share secret: send someone the
 # /#recipe/{code} link and this is the one GET it takes to render it, no
-# password required. The static SPA shell has to be exempt too, or the page
-# can't even load for a recipient with no credentials. Everything else — the
-# recipe list, every mutation, every other endpoint — still needs the password.
+# password required. Public means the recipe, never the owner's state: the
+# route leaves out notes and favourite unless the request is the owner's. The
+# static SPA shell has to be exempt too, or the page can't even load for a
+# recipient with no credentials. Everything else — the recipe list, every
+# mutation, every other endpoint — still needs the password.
 # The fixed routes under /api/recipes/ share the single-segment shape of a
 # recipe code but are not one: count (aggregate stats), index (the whole slim
 # library, D27) and semantic (an OpenAI-billed search) all stay private. No
@@ -182,8 +185,12 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
-        """Pass through when auth is off or the request is public; else demand creds."""
-        if (not self._username and self._login is None) or _is_public(request):
+        """Pass through when auth is off or the request is public; else demand creds.
+
+        Every request leaves marked with whether it is the owner's (OWNER_STATE).
+        """
+        if not self._username and self._login is None:
+            setattr(request.state, OWNER_STATE, True)
             return await call_next(request)
         if any(
             _token_ok(request, token=token, path=path) for token, path in self._tokens
@@ -192,7 +199,14 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
         now = self._clock()
         session = self._signed_in(request, now=now)
+        if _is_public(request):
+            # Never demand credentials here, and never renew a cookie: only note
+            # whether the owner is the one reading, so the route can decide.
+            owner = session is not None or self._basic_ok(request, now=now)
+            setattr(request.state, OWNER_STATE, owner)
+            return await call_next(request)
         if self._login is not None and session is not None:
+            setattr(request.state, OWNER_STATE, True)
             response = await call_next(request)
             if request.url.path == LOGOUT_PATH:
                 # Renewing here would undo the sign-out the route just did.
@@ -211,6 +225,7 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
             return response
         if not self._basic_ok(request, now=now):
             return self._unauthorized()
+        setattr(request.state, OWNER_STATE, True)
         response = await call_next(request)
         # Renew the Basic remember-me cookie on any authenticated request.
         set_session_cookie(

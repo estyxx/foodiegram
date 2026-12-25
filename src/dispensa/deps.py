@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict
 from starlette.requests import Request
 
 from dispensa.ai.repair import build_extraction_agent, extract_recipe
-from dispensa.api_session import MIN_SECRET_LENGTH, LoginConfig
+from dispensa.api_session import MIN_SECRET_LENGTH, OWNER_STATE, LoginConfig
 from dispensa.app.ingest import ThumbnailUploader
 from dispensa.app.timer_alerts import PushSender
 from dispensa.domain.errors import ConfigurationError
@@ -144,6 +144,17 @@ def get_deps(request: Request) -> Deps:
 
 
 DepsDep = Annotated[Deps, Depends(get_deps)]
+
+
+def is_owner(request: Request) -> bool:
+    """Return True when the auth layer recognised the owner on this request.
+
+    Fails closed: a request the auth layer never marked is not the owner's.
+    """
+    return getattr(request.state, OWNER_STATE, False) is True
+
+
+OwnerDep = Annotated[bool, Depends(is_owner)]
 
 
 @functools.cache
