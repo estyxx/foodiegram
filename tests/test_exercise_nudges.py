@@ -19,6 +19,7 @@ from dispensa.app.exercise_card import (
     surprise_exercises,
 )
 from dispensa.app.exercise_nudges import send_due_nudge, turn_on_nudges
+from dispensa.app.push_pass import PushClock, PushStores
 from dispensa.deps import Deps, get_push_sender
 from dispensa.domain.errors import PushSendError, PushTargetGoneError
 from dispensa.domain.exercise_log import (
@@ -290,6 +291,25 @@ def test_a_missed_nudge_is_skipped_and_a_dead_phone_turns_them_off(
     after = nudges.get()
     assert (after is not None) is still_on
     assert after is None or after.next_at > now
+
+
+def test_the_minute_ping_sends_the_nudge_when_its_moment_comes(engine: Engine) -> None:
+    """The ping's clock sleeps until the nudge, not past it."""
+    sender = FakeSender()
+    clock = PushClock()
+    stores = PushStores(
+        alerts=TimerAlertRepository(engine),
+        nudges=ExerciseNudgeRepository(engine),
+        log=ExerciseLogRepository(engine),
+    )
+    plan = _turn_on(engine, now=_rome(_MONDAY, 10))
+
+    early = plan.next_at - timedelta(minutes=1)
+    clock.run(now=early, stores=stores, sender=sender, rng=_RNG)
+    assert sender.urls == []
+    report = clock.run(now=plan.next_at, stores=stores, sender=sender, rng=_RNG)
+
+    assert report.sent == len(sender.urls) == 1
 
 
 def test_nudges_turn_on_change_hours_and_turn_off(client: TestClient) -> None:
