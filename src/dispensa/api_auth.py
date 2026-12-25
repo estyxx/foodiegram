@@ -206,23 +206,13 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
             setattr(request.state, OWNER_STATE, owner)
             return await call_next(request)
         if self._login is not None and session is not None:
-            setattr(request.state, OWNER_STATE, True)
-            response = await call_next(request)
-            if request.url.path == LOGOUT_PATH:
-                # Renewing here would undo the sign-out the route just did.
-                return response
-            # Sliding expiry: an app opened at least monthly stays signed in.
-            set_session_cookie(
-                response,
-                name=LOGIN_COOKIE,
-                value=issue_login_session(
-                    secret=self._login.session_secret,
-                    session=session,
-                    now=now,
-                ),
-                request=request,
+            return await self._as_signed_in(
+                request,
+                call_next,
+                login=self._login,
+                session=session,
+                now=now,
             )
-            return response
         if not self._basic_ok(request, now=now):
             return self._unauthorized()
         setattr(request.state, OWNER_STATE, True)
@@ -232,6 +222,34 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
             response,
             name=_COOKIE_NAME,
             value=_issue_session(self._key, now=now),
+            request=request,
+        )
+        return response
+
+    async def _as_signed_in(
+        self,
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+        *,
+        login: LoginConfig,
+        session: LoginSession,
+        now: float,
+    ) -> Response:
+        """Serve the owner's request and renew their login cookie."""
+        setattr(request.state, OWNER_STATE, True)
+        response = await call_next(request)
+        if request.url.path == LOGOUT_PATH:
+            # Renewing here would undo the sign-out the route just did.
+            return response
+        # Sliding expiry: an app opened at least monthly stays signed in.
+        set_session_cookie(
+            response,
+            name=LOGIN_COOKIE,
+            value=issue_login_session(
+                secret=login.session_secret,
+                session=session,
+                now=now,
+            ),
             request=request,
         )
         return response
