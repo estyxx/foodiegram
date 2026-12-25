@@ -473,7 +473,8 @@ In priority order, the first actionable items:
    phone, one page shell.
 5. **Security hardening, second pass**: cross-site write check, spend ceiling, CI
    audit and secret scanning, encrypted backup, the threat model.
-6. **Timers that survive a reload**; notifications only if still missed.
+6. **Exercise nudges**: built (D64). Left: two weeks of use on the phone, then
+   decide what to add next.
 7. **Paste a recipe**, which shares its form with the queue's caption fallback.
 8. **Identity** and the **Progressi month view**, when there is appetite.
 
@@ -555,6 +556,7 @@ earlier entry is kept and marked, because the reasoning still matters.
 | D61 | Wrist exercises share the back page's script and log table, split by a `program` column; each page shows only its own progress. Exercise stills are third-party, so they live on Cloudinary, never in this public repo. |
 | D62 | A shared recipe link returns the recipe alone to anyone but the owner: no notes, no favourite. The auth middleware records on each request whether it is the owner's and the route reads that, failing closed when unmarked; the public GET never demands credentials or renews a cookie. `edited_fields` and `archived` stay in the shared payload as part of the recipe. |
 | D63 | The phone app stays the installed PWA; it gets the share sheet from an iOS Shortcut (with the capture token) and "timer done" from Web Push (pywebpush, sent in-process at the due time with a free minute ping from cron-job.org as the backstop). A native shell stays deferred (D40, D52) and would use a free Apple account, not TestFlight. |
+| D64 | Exercise nudges start in the web app: one gentle exercise (Mobilize or Move only, back and wrist) offered 3 times a day at random moments, 11:00 to 20:00 local by default. Answers are Done, Another one, Not now. Progress is days per week, never a streak, so a missed day costs nothing. Late or failed nudges are skipped. The server remembers when the next push is due, so the minute ping leaves Neon asleep. |
 
 ## Reference
 

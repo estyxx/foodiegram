@@ -382,6 +382,12 @@ iPhone this works only for the app added to the Home Screen (iOS 16.4 or later).
    Pausing or removing a timer cancels its alert; an alert more than 10 minutes
    late is dropped rather than sent.
 
+### Exercise nudges (D64)
+
+With the Web Push setup above done, open **More → Quick exercise** in the installed
+app and tap **Turn on nudges**. Nudges need the minute ping: unlike timers, the server
+does not wake itself for them. They go to one device, the last one that turned them on.
+
 **Smoke test after deploy:** open the URL (expect a Basic-auth prompt), load a recipe,
 then edit something and redeploy — the edit must survive (proves the DB, not the
 ephemeral disk, is the source of truth).
