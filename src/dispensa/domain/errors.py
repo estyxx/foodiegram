@@ -46,5 +46,13 @@ class PendingLinkNotFoundError(DispensaError):
     """A capture-queue link was referenced by a code that is not queued."""
 
 
+class PushSendError(DispensaError):
+    """Raised when a Web Push message could not be delivered and may be retried."""
+
+
+class PushTargetGoneError(DispensaError):
+    """Raised when a push subscription no longer exists (expired or revoked)."""
+
+
 class LinkAlreadyKnownError(DispensaError):
     """A shared link is already a recipe in the library, so it is not queued."""

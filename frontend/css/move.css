@@ -1,0 +1,219 @@
+/* The surprise exercise page (#move) and its parts. */
+.move {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: var(--space-6) 0 80px;
+}
+.move__title {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-display);
+  font-weight: var(--fw-medium);
+  font-size: 34px;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tight);
+}
+.move__stage h2:focus {
+  outline: none;
+}
+.move__error {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--state-over);
+}
+.move__error:empty {
+  display: none;
+}
+.move__end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  min-height: 260px;
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  text-align: center;
+}
+.move__rest {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--fw-medium);
+  font-size: var(--text-h2);
+}
+.move__week {
+  margin-top: var(--space-5);
+}
+
+/* ---- the card ---- */
+.exercise-card {
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+}
+.exercise-card__image {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-lg);
+  object-fit: cover;
+}
+.exercise-card__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--fw-medium);
+  font-size: var(--text-display-sm);
+  line-height: var(--lh-snug);
+}
+.exercise-card__reps {
+  margin: var(--space-2) 0 0;
+  font-weight: var(--fw-bold);
+  font-size: var(--text-lg);
+  color: var(--teal);
+}
+.exercise-card__tip {
+  margin: var(--space-3) 0 var(--space-5);
+  line-height: var(--lh-body);
+}
+.exercise-card__done {
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  font-size: var(--text-body);
+}
+.exercise-card__others {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-3);
+}
+
+/* ---- the week ---- */
+.week-dots__row {
+  display: flex;
+  justify-content: space-between;
+}
+.week-dots__day {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-round);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  color: var(--ink-muted);
+}
+.week-dots__day--today {
+  border: 2px solid var(--teal);
+}
+.week-dots__day--moved {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--on-dark);
+}
+.week-dots__line {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  text-align: center;
+  color: var(--ink-muted);
+}
+
+/* ---- the reward ---- */
+.cheer {
+  position: relative;
+}
+.cheer__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--fw-medium);
+  font-size: var(--text-h1);
+  color: var(--teal);
+}
+.cheer__burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+.cheer__spark {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border-radius: var(--radius-round);
+  background: var(--ochre-light);
+  opacity: 0;
+}
+.cheer__spark:nth-child(3n) {
+  background: var(--cat-fish);
+}
+.cheer__spark:nth-child(3n + 1) {
+  background: var(--cat-red-meat);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cheer__spark {
+    animation: cheer-burst 900ms ease-out;
+  }
+}
+@keyframes cheer-burst {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateX(20px);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateX(130px);
+  }
+}
+
+/* ---- nudges ---- */
+.nudges {
+  margin-top: var(--space-8);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.nudges__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--fw-medium);
+  font-size: var(--text-h2);
+}
+.nudges__hint {
+  margin: var(--space-1) 0 var(--space-3);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.nudges__hours {
+  display: flex;
+  gap: var(--space-4);
+}
+.nudges__field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.nudges__select {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  /* 16px or more keeps iOS from zooming the page on focus. */
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+}
+.nudges__status {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+}
+.nudges__status:empty {
+  display: none;
+}

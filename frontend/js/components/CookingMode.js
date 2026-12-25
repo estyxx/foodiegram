@@ -1,6 +1,7 @@
 // @ts-check
 
 import { formatQuantity } from "../lib/format.js";
+import { doneText } from "../lib/cookingPersist.js";
 import { PHONE_SHORTCUT_NAME, canSetPhoneTimer } from "../lib/phoneTimer.js";
 import { formatClock, mentionsIngredient, parseStep } from "../lib/cookingSteps.js";
 import {
@@ -430,7 +431,7 @@ export function CookingMode() {
     chip.classList.add(`cook__time--${state}`);
     icon.textContent = TIMER_ICON[state];
     if (state === "done") {
-      chip.append(icon, document.createTextNode("Time’s up · dismiss"));
+      chip.append(icon, document.createTextNode(`${doneText(timer, now)} · dismiss`));
     } else {
       const verb = state === "running" ? "pause" : "resume";
       chip.append(icon, TimerClock(timer, now, ""), document.createTextNode(` · ${verb}`));

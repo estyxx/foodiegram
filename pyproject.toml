@@ -23,6 +23,7 @@ dependencies = [
     "pydantic-settings>=2.14.1",
     "pyjwt[crypto]>=2.13",
     "python-multipart>=0.0.9",
+    "pywebpush>=2.5.0",
     "sqlmodel>=0.0.39",
     "typer>=0.15.0",
     "uvicorn[standard]>=0.30",
@@ -120,7 +121,7 @@ files = ["src", "tests"]
 
 # instagrapi, cloudinary and yt-dlp ship no type stubs / py.typed marker.
 [[tool.mypy.overrides]]
-module = ["instagrapi.*", "cloudinary.*", "yt_dlp.*"]
+module = ["instagrapi.*", "cloudinary.*", "yt_dlp.*", "pywebpush.*", "py_vapid.*"]
 ignore_missing_imports = true
 
 
@@ -152,6 +153,7 @@ forbidden_modules = [
     "dispensa.ai",
     "dispensa.instagram",
     "dispensa.images",
+    "dispensa.notify",
     "dispensa.app",
     "dispensa.api",
     "dispensa.api_auth",
@@ -170,6 +172,8 @@ forbidden_modules = [
     "sqlalchemy",
     "fastapi",
     "pydantic_ai",
+    "pywebpush",
+    "py_vapid",
 ]
 
 # Adapters are independent siblings: each wraps one external system and none may
@@ -182,6 +186,7 @@ modules = [
     "dispensa.ai",
     "dispensa.images",
     "dispensa.instagram",
+    "dispensa.notify",
 ]
 
 # asgi.py is the composition root: the one module allowed to import both entry
@@ -198,7 +203,7 @@ layers = [
     "dispensa.api | dispensa.mcp_server",
     "dispensa.routers",
     "dispensa.app",
-    "dispensa.storage | dispensa.ai | dispensa.images | dispensa.instagram",
+    "dispensa.storage | dispensa.ai | dispensa.images | dispensa.instagram | dispensa.notify",
     "dispensa.domain",
 ]
 
@@ -210,7 +215,10 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "body-is-separate"
 type = "forbidden"
-source_modules = ["dispensa.domain.exercise_log"]
+source_modules = [
+    "dispensa.domain.exercise_log",
+    "dispensa.domain.exercise_nudges",
+]
 forbidden_modules = [
     "dispensa.domain.planning",
     "dispensa.domain.pantry",

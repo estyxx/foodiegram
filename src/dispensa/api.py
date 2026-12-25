@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from dispensa.api_auth import BasicAuthMiddleware
 from dispensa.api_headers import SecurityHeadersMiddleware
 from dispensa.api_login import CodeExchanger, WorkOSCodeExchanger, build_login_router
+from dispensa.app.push_pass import PushClock
 from dispensa.app.version import log_runtime_probe
 from dispensa.deps import (
     AuthConfig,
@@ -25,11 +26,13 @@ from dispensa.deps import (
 )
 from dispensa.routers import (
     exercise_log,
+    exercise_nudges,
     instagram,
     kitchens,
     meta,
     pantry,
     plans,
+    push,
     recipes,
     targets,
 )
@@ -97,6 +100,7 @@ def create_app(
     # guarded) that would map every private endpoint for a visitor.
     app = FastAPI(title="Dispensa API", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.deps = deps
+    app.state.push_clock = PushClock()
     app.state.git_sha = git_sha
     app.state.deployment_id = deployment_id
 
@@ -104,6 +108,8 @@ def create_app(
         BasicAuthMiddleware,
         username=auth.username,
         password=auth.password,
+        capture_token=auth.capture_token,
+        push_cron_token=auth.push_cron_token,
         login=login,
         clock=clock,
     )
@@ -132,7 +138,9 @@ def create_app(
     app.include_router(targets.router)
     app.include_router(meta.router)
     app.include_router(exercise_log.router)
+    app.include_router(exercise_nudges.router)
     app.include_router(instagram.router)
+    app.include_router(push.router)
     if login is not None:
         app.include_router(
             build_login_router(

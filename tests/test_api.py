@@ -26,6 +26,7 @@ from dispensa.domain.pending import PendingLink
 from dispensa.instagram import CaptionFetch, CaptionOutcome
 from dispensa.storage.batches_db import BatchRepository
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
+from dispensa.storage.exercise_nudges_db import ExerciseNudgeRepository
 from dispensa.storage.extractions_db import ExtractionRepository
 from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.pantry_db import PantryRepository
@@ -34,6 +35,7 @@ from dispensa.storage.plans_db import PlanRepository
 from dispensa.storage.recipes_db import RecipeRepository
 from dispensa.storage.settings_db import SettingsRepository
 from dispensa.storage.targets_db import TargetRepository
+from dispensa.storage.timer_alerts_db import TimerAlertRepository
 from dispensa.storage.user_state_db import UserStateRepository
 
 _MONDAY = "2024-01-01"
@@ -80,8 +82,10 @@ def _make_deps(engine: Engine) -> Deps:
         settings=SettingsRepository(engine),
         targets=TargetRepository(engine),
         exercise_log=ExerciseLogRepository(engine),
+        exercise_nudges=ExerciseNudgeRepository(engine),
         pending=PendingLinkRepository(engine),
         batches=BatchRepository(engine),
+        timer_alerts=TimerAlertRepository(engine),
     )
 
 

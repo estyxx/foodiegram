@@ -63,6 +63,13 @@ _RECIPE_DETAIL = re.compile(r"^/api/recipes/([^/]+)$")
 _RESERVED_RECIPE_ROUTES = frozenset({"count", "index", "semantic"})
 _HEALTH_PATH = "/api/health"
 
+# Narrow Bearer tokens (D63), each opening exactly one POST: the capture token lets
+# the iOS Shortcut add a link to the queue, the push cron token lets an outside
+# scheduler send due timer alerts. Neither is a login.
+CAPTURE_PATH = "/api/instagram/queue"
+PUSH_CRON_PATH = "/api/push/send-due"
+_BEARER = "Bearer "
+
 
 def _is_public(request: Request) -> bool:
     """Return True for the SPA shell, the shallow health check, and a recipe GET."""
@@ -95,6 +102,16 @@ def _authorized(header: str | None, *, username: str, password: str) -> bool:
     user_ok = secrets.compare_digest(got_user, username)
     password_ok = secrets.compare_digest(got_password, password)
     return user_ok and password_ok
+
+
+def _token_ok(request: Request, *, token: str, path: str) -> bool:
+    """Return True when the request is a POST to path carrying that Bearer token."""
+    if not token or request.method != "POST" or request.url.path != path:
+        return False
+    header = request.headers.get("Authorization")
+    if header is None or not header.startswith(_BEARER):
+        return False
+    return secrets.compare_digest(header.removeprefix(_BEARER), token)
 
 
 def _session_key(*, username: str, password: str) -> bytes:
@@ -144,6 +161,8 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
         *,
         username: str,
         password: str,
+        capture_token: str = "",
+        push_cron_token: str = "",
         login: LoginConfig | None = None,
         clock: Callable[[], float] = time.time,
     ) -> None:
@@ -154,6 +173,7 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
         super().__init__(app)  # type: ignore[arg-type]  # reason: Starlette ASGIApp
         self._username = username
         self._password = password
+        self._tokens = ((capture_token, CAPTURE_PATH), (push_cron_token, PUSH_CRON_PATH))
         self._login = login
         self._clock = clock
         self._key = (
@@ -172,6 +192,11 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
         if not self._username and self._login is None:
             setattr(request.state, OWNER_STATE, True)
             return await call_next(request)
+        if any(
+            _token_ok(request, token=token, path=path) for token, path in self._tokens
+        ):
+            # No session cookie: each token stays a one-door key, not a login.
+            return await call_next(request)
         now = self._clock()
         session = self._signed_in(request, now=now)
         if _is_public(request):
@@ -181,23 +206,13 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
             setattr(request.state, OWNER_STATE, owner)
             return await call_next(request)
         if self._login is not None and session is not None:
-            setattr(request.state, OWNER_STATE, True)
-            response = await call_next(request)
-            if request.url.path == LOGOUT_PATH:
-                # Renewing here would undo the sign-out the route just did.
-                return response
-            # Sliding expiry: an app opened at least monthly stays signed in.
-            set_session_cookie(
-                response,
-                name=LOGIN_COOKIE,
-                value=issue_login_session(
-                    secret=self._login.session_secret,
-                    session=session,
-                    now=now,
-                ),
-                request=request,
+            return await self._as_signed_in(
+                request,
+                call_next,
+                login=self._login,
+                session=session,
+                now=now,
             )
-            return response
         if not self._basic_ok(request, now=now):
             return self._unauthorized()
         setattr(request.state, OWNER_STATE, True)
@@ -207,6 +222,34 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
             response,
             name=_COOKIE_NAME,
             value=_issue_session(self._key, now=now),
+            request=request,
+        )
+        return response
+
+    async def _as_signed_in(
+        self,
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+        *,
+        login: LoginConfig,
+        session: LoginSession,
+        now: float,
+    ) -> Response:
+        """Serve the owner's request and renew their login cookie."""
+        setattr(request.state, OWNER_STATE, True)
+        response = await call_next(request)
+        if request.url.path == LOGOUT_PATH:
+            # Renewing here would undo the sign-out the route just did.
+            return response
+        # Sliding expiry: an app opened at least monthly stays signed in.
+        set_session_cookie(
+            response,
+            name=LOGIN_COOKIE,
+            value=issue_login_session(
+                secret=login.session_secret,
+                session=session,
+                now=now,
+            ),
             request=request,
         )
         return response

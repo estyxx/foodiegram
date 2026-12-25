@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/move.css" />
     <link rel="stylesheet" href="/css/shell.css" />
   </head>
   <body data-shell="checking">
@@ -87,6 +88,12 @@
         <span class="shell-label">Signed in as</span>
         <span class="account-menu__email" data-account-email></span>
       </div>
+      <a class="account-menu__item" href="#move" data-route="move">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M13 3.5 6 13.5h5l-1 7 7-10h-5l1-7Z" />
+        </svg>
+        Quick exercise
+      </a>
       <a class="account-menu__item" href="#settings" data-route="settings">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="3" />
@@ -187,6 +194,15 @@
           />
         </svg>
         <span class="more__row-label">Favourites</span>
+        <svg class="icon more__chevron" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m9.5 6 6 6-6 6" />
+        </svg>
+      </a>
+      <a class="more__row" href="#move" data-route="move">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M13 3.5 6 13.5h5l-1 7 7-10h-5l1-7Z" />
+        </svg>
+        <span class="more__row-label">Quick exercise</span>
         <svg class="icon more__chevron" viewBox="0 0 24 24" aria-hidden="true">
           <path d="m9.5 6 6 6-6 6" />
         </svg>

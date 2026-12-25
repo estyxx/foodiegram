@@ -13,6 +13,7 @@ from dispensa.domain.pantry import PantryItem
 from dispensa.mcp_server.server import search_recipes
 from dispensa.storage.batches_db import BatchRepository
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
+from dispensa.storage.exercise_nudges_db import ExerciseNudgeRepository
 from dispensa.storage.extractions_db import ExtractionRepository
 from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.pantry_db import PantryRepository
@@ -21,6 +22,7 @@ from dispensa.storage.plans_db import PlanRepository
 from dispensa.storage.recipes_db import RecipeRepository
 from dispensa.storage.settings_db import SettingsRepository
 from dispensa.storage.targets_db import TargetRepository
+from dispensa.storage.timer_alerts_db import TimerAlertRepository
 from dispensa.storage.user_state_db import UserStateRepository
 
 _QUERY_VECTOR = [1.0, 0.0, 0.0]
@@ -45,8 +47,10 @@ def deps(db_engine: Engine) -> Generator[Deps]:
         settings=SettingsRepository(db_engine),
         targets=TargetRepository(db_engine),
         exercise_log=ExerciseLogRepository(db_engine),
+        exercise_nudges=ExerciseNudgeRepository(db_engine),
         pending=PendingLinkRepository(db_engine),
         batches=BatchRepository(db_engine),
+        timer_alerts=TimerAlertRepository(db_engine),
     )
     with (
         patch("dispensa.mcp_server.server.get_deps", return_value=wired),

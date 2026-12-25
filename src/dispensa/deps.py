@@ -11,14 +11,18 @@ from starlette.requests import Request
 from dispensa.ai.repair import build_extraction_agent, extract_recipe
 from dispensa.api_session import MIN_SECRET_LENGTH, OWNER_STATE, LoginConfig
 from dispensa.app.ingest import ThumbnailUploader
+from dispensa.app.push_pass import PushClock
+from dispensa.app.timer_alerts import PushSender
 from dispensa.domain.errors import ConfigurationError
 from dispensa.domain.models import ExtractedRecipe
 from dispensa.images import configure, upload_thumbnail
 from dispensa.instagram import CaptionFetch, fetch_public_caption
+from dispensa.notify import WebPushSender
 from dispensa.settings import Settings
 from dispensa.storage.batches_db import BatchRepository
 from dispensa.storage.db import create_db_engine, init_db
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
+from dispensa.storage.exercise_nudges_db import ExerciseNudgeRepository
 from dispensa.storage.extractions_db import ExtractionRepository
 from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.pantry_db import PantryRepository
@@ -27,6 +31,7 @@ from dispensa.storage.plans_db import PlanRepository
 from dispensa.storage.recipes_db import RecipeRepository
 from dispensa.storage.settings_db import SettingsRepository
 from dispensa.storage.targets_db import TargetRepository
+from dispensa.storage.timer_alerts_db import TimerAlertRepository
 from dispensa.storage.user_state_db import UserStateRepository
 
 logger = logging.getLogger(__name__)
@@ -46,17 +51,21 @@ class Deps(BaseModel):
     settings: SettingsRepository
     targets: TargetRepository
     exercise_log: ExerciseLogRepository
+    exercise_nudges: ExerciseNudgeRepository
     pending: PendingLinkRepository
     batches: BatchRepository
+    timer_alerts: TimerAlertRepository
 
 
 class AuthConfig(BaseModel):
-    """HTTP Basic credentials; an empty username disables auth (dev)."""
+    """HTTP Basic credentials and the capture token; empty values switch each off."""
 
     model_config = ConfigDict(frozen=True)
 
     username: str = ""
     password: str = ""
+    capture_token: str = ""
+    push_cron_token: str = ""
 
 
 def build_deps(database_url: str) -> Deps:
@@ -73,16 +82,31 @@ def build_deps(database_url: str) -> Deps:
         settings=SettingsRepository(engine),
         targets=TargetRepository(engine),
         exercise_log=ExerciseLogRepository(engine),
+        exercise_nudges=ExerciseNudgeRepository(engine),
         pending=PendingLinkRepository(engine),
         batches=BatchRepository(engine),
+        timer_alerts=TimerAlertRepository(engine),
     )
 
 
 def auth_from_settings(settings: Settings) -> AuthConfig:
-    """Read Basic-auth credentials off the settings object."""
+    """Read Basic-auth credentials and the capture token off the settings object.
+
+    Raises ConfigurationError for a token too short to resist guessing.
+    """
+    tokens = {
+        "CAPTURE_TOKEN": settings.capture_token,
+        "PUSH_CRON_TOKEN": settings.push_cron_token,
+    }
+    for name, token in tokens.items():
+        if token and len(token) < MIN_SECRET_LENGTH:
+            msg = f"{name} must be at least {MIN_SECRET_LENGTH} characters"
+            raise ConfigurationError(msg)
     return AuthConfig(
         username=settings.basic_auth_username,
         password=settings.basic_auth_password,
+        capture_token=settings.capture_token,
+        push_cron_token=settings.push_cron_token,
     )
 
 
@@ -203,3 +227,24 @@ ThumbnailUploaderDep = Annotated[
     ThumbnailUploader | None,
     Depends(get_thumbnail_uploader),
 ]
+
+
+@functools.cache
+def get_push_sender() -> WebPushSender | None:
+    """Return the Web Push sender, or None when VAPID is not configured."""
+    settings = Settings()
+    if not settings.vapid_private_key or not settings.vapid_subject:
+        return None
+    return WebPushSender(
+        private_key=settings.vapid_private_key,
+        subject=settings.vapid_subject,
+    )
+
+
+def get_push_clock(request: Request) -> PushClock:
+    """Return the running app's push clock (set in create_app)."""
+    return cast("PushClock", request.app.state.push_clock)
+
+
+PushClockDep = Annotated[PushClock, Depends(get_push_clock)]
+PushSenderDep = Annotated[PushSender | None, Depends(get_push_sender)]

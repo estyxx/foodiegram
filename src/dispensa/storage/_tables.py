@@ -229,6 +229,35 @@ class PendingLinkRow(SQLModel, table=True):
     imported_at: datetime | None = None
 
 
+class TimerAlertRow(SQLModel, table=True):
+    """A pending "timer done" Web Push; deleted once sent or dropped (D63)."""
+
+    __tablename__ = "timer_alerts"
+
+    id: str = Field(primary_key=True)
+    endpoint: str
+    p256dh: str
+    auth: str
+    title: str
+    body: str
+    due_at: datetime = Field(index=True)
+
+
+class ExerciseNudgeRow(SQLModel, table=True):
+    """The exercise nudges: one row, id 1, present only while they are on (D64)."""
+
+    __tablename__ = "exercise_nudges"
+
+    id: int = Field(default=1, primary_key=True)
+    endpoint: str
+    p256dh: str
+    auth: str
+    time_zone: str
+    first_hour: int
+    last_hour: int
+    next_at: datetime
+
+
 class BatchRunRow(SQLModel, table=True):
     """A submitted OpenAI extraction batch and the recipe codes it carries."""
 

@@ -308,12 +308,85 @@ uvx fastapi deploy        # or: fastapi deploy
 #      DATABASE_URL          = <neon-pooled-url>
 #      BASIC_AUTH_USERNAME   = <you>
 #      BASIC_AUTH_PASSWORD   = <strong-password>
+#      CAPTURE_TOKEN         = <32+ random chars>         # optional: the share Shortcut
+#      VAPID_PRIVATE_KEY     = <from `dispensa push-key`>  # optional: timer pushes
+#      VAPID_SUBJECT         = mailto:<you>
+#      PUSH_CRON_TOKEN       = <32+ random chars>         # optional: the minute ping
 #      MCP_OAUTH_ISSUER      = <idp-issuer-url>            # gates /mcp; boot fails if any unset
 #      MCP_OAUTH_JWKS_URI    = <idp-jwks-uri>
 #      MCP_OAUTH_RESOURCE_URL= https://<host>/mcp         # token audience (RFC 8707)
 #      MCP_OAUTH_ALLOWED_SUBJECTS = <your-idp-user-id>  # only these token subjects may use /mcp
 #      CORS_ALLOW_ORIGINS    = (leave empty — the SPA is same-origin)
 ```
+
+### Share sheet: the iOS Shortcut (D63)
+
+Sharing an Instagram post to Dispensa from the phone is an iOS Shortcut, not a
+native app. It sends the link with the **capture token**, a second credential that
+can only add to the queue (`POST /api/instagram/queue`). It cannot read the queue,
+start an extraction, or open any other page, and it never signs anyone in.
+
+1. Make a token and set it in the FastAPI Cloud dashboard as `CAPTURE_TOKEN`
+   (at least 32 characters; a shorter one stops the app from booting):
+
+   ```bash
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+2. On the iPhone, open Shortcuts and make a new shortcut called "Dispensa":
+   - In its details (the (i) button), turn on **Show in Share Sheet** and set the
+     accepted types to **URLs** only.
+   - **Get URLs from Input** (Shortcut Input).
+   - **Get Contents of URL**: URL `https://<host>/api/instagram/queue`, Method
+     **POST**, Header `Authorization` = `Bearer <your token>`, Request Body
+     **JSON** with one Text field `url` set to the **URLs** variable.
+   - **Get Dictionary Value**: `status` from Contents of URL.
+   - **If** Dictionary Value **has any value**: **Show Notification** "Queued
+     (Dictionary Value)". **Otherwise**: **Get Dictionary Value** `detail` from
+     Contents of URL, then **Show Notification** with it.
+
+3. In Instagram, tap Share on a post or reel, then **Dispensa**. "Queued (ready)"
+   means the caption was read; "Queued (new)" means it waits for a paste on the
+   queue page; a post already in the library comes back as "already in the library".
+
+To revoke the Shortcut, change or empty `CAPTURE_TOKEN` and redeploy.
+
+### "Timer done" notifications: Web Push (D63)
+
+A cooking timer can ring the phone while Dispensa is closed or the phone is
+locked. The browser cannot schedule a notification itself, so the app tells the
+server when each timer ends and the server sends a Web Push at that moment. On
+iPhone this works only for the app added to the Home Screen (iOS 16.4 or later).
+
+1. Make a VAPID key, then set both variables in the FastAPI Cloud dashboard:
+
+   ```bash
+   uv run dispensa push-key       # prints VAPID_PRIVATE_KEY=...
+   ```
+
+   - `VAPID_PRIVATE_KEY`: the printed value.
+   - `VAPID_SUBJECT`: a contact for push services, e.g. `mailto:you@example.com`.
+
+   Changing the key later means every phone has to subscribe again (it happens by
+   itself on the next timer).
+
+2. The server sends each alert on time from memory, but FastAPI Cloud may put an
+   idle app to sleep. A free ping every minute sends anything that was missed:
+   - Set `PUSH_CRON_TOKEN` (32+ random characters, same command as the capture
+     token).
+   - On [cron-job.org](https://cron-job.org), add a job: every minute, `POST
+     https://<host>/api/push/send-due`, header `Authorization: Bearer <token>`.
+     The token can only trigger that send; it reads nothing.
+
+3. On the phone, start a timer in cooking mode and allow notifications when asked.
+   Pausing or removing a timer cancels its alert; an alert more than 10 minutes
+   late is dropped rather than sent.
+
+### Exercise nudges (D64)
+
+With the Web Push setup above done, open **More → Quick exercise** in the installed
+app and tap **Turn on nudges**. Nudges need the minute ping: unlike timers, the server
+does not wake itself for them. They go to one device, the last one that turned them on.
 
 **Smoke test after deploy:** open the URL (expect a Basic-auth prompt), load a recipe,
 then edit something and redeploy — the edit must survive (proves the DB, not the

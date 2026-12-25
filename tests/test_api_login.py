@@ -14,6 +14,7 @@ from dispensa.domain.models import Recipe
 from dispensa.settings import Settings
 from dispensa.storage.batches_db import BatchRepository
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
+from dispensa.storage.exercise_nudges_db import ExerciseNudgeRepository
 from dispensa.storage.extractions_db import ExtractionRepository
 from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.pantry_db import PantryRepository
@@ -22,6 +23,7 @@ from dispensa.storage.plans_db import PlanRepository
 from dispensa.storage.recipes_db import RecipeRepository
 from dispensa.storage.settings_db import SettingsRepository
 from dispensa.storage.targets_db import TargetRepository
+from dispensa.storage.timer_alerts_db import TimerAlertRepository
 from dispensa.storage.user_state_db import UserStateRepository
 
 _SECRET = "s" * 40
@@ -82,8 +84,10 @@ def _client(
             settings=SettingsRepository(db_engine),
             targets=TargetRepository(db_engine),
             exercise_log=ExerciseLogRepository(db_engine),
+            exercise_nudges=ExerciseNudgeRepository(db_engine),
             pending=PendingLinkRepository(db_engine),
             batches=BatchRepository(db_engine),
+            timer_alerts=TimerAlertRepository(db_engine),
         ),
         auth=auth,
         login=_CONFIG,

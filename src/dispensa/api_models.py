@@ -5,6 +5,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from dispensa.domain.enums import Difficulty, FoodGroup, PantryLocation
 from dispensa.domain.exercise_log import ExerciseCategory, ExerciseProgram
+from dispensa.domain.exercise_nudges import NudgeHours
 from dispensa.domain.models import CategoryServing, ExtractedCategoryServing, Recipe
 from dispensa.domain.proteins import category_servings_for, facets_for
 
@@ -541,3 +542,86 @@ class QueueExtractResult(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     count: int
+
+
+class PushKeys(BaseModel):
+    """The encryption keys of a browser push subscription."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    p256dh: str
+    auth: str
+
+
+class PushSubscriptionIn(BaseModel):
+    """A browser's PushSubscription.toJSON(), as the service worker hands it over."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    endpoint: str = Field(pattern=r"^https://")
+    keys: PushKeys
+
+
+class TimerAlertIn(BaseModel):
+    """PUT body: ring this subscription when the timer has `seconds` left to run."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    subscription: PushSubscriptionIn
+    label: str = Field(min_length=1, max_length=120)
+    seconds: float = Field(gt=0, le=24 * 60 * 60)
+
+
+class PushKeyOut(BaseModel):
+    """The VAPID public key a browser subscribes with."""
+
+    public_key: str
+
+
+class SendDueOut(BaseModel):
+    """What one pass over the due timer alerts did."""
+
+    sent: int
+    dropped: int
+    retrying: int
+
+
+class NudgesIn(BaseModel):
+    """PUT body: send exercise nudges to this subscription."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    subscription: PushSubscriptionIn
+    time_zone: str = Field(min_length=1, max_length=64)
+    hours: NudgeHours = NudgeHours()
+
+
+class NudgeHoursIn(BaseModel):
+    """PUT body: the local hours nudges may arrive in."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    hours: NudgeHours
+
+
+class NudgesOut(BaseModel):
+    """Whether exercise nudges are on, and their hours."""
+
+    on: bool
+    first_hour: int
+    last_hour: int
+    per_day: int
+
+
+class ExerciseCardOut(BaseModel):
+    """One exercise to do now, and the days already moved this week."""
+
+    key: str
+    program: ExerciseProgram
+    category: ExerciseCategory
+    exercise_id: str
+    exercise: str
+    reps: str
+    tip: str
+    image_url: str | None
+    active_days: tuple[date, ...]

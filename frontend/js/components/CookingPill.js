@@ -1,6 +1,7 @@
 // @ts-check
 
 import { formatClock } from "../lib/cookingSteps.js";
+import { doneText } from "../lib/cookingPersist.js";
 import {
   getSession,
   resumeCooking,
@@ -52,10 +53,12 @@ export function CookingPill() {
     pill.hidden = false;
     pill.classList.toggle("cook-pill--done", pick.done);
     clock.textContent = `⏱ ${
-      pick.done ? "Time’s up" : formatClock(timerRemaining(pick, Date.now()))
+      pick.done ? doneText(pick, Date.now()) : formatClock(timerRemaining(pick, Date.now()))
     }`;
     label.textContent = `${pick.label}${more > 0 ? ` +${more}` : ""} · back to cooking`;
   }
 
+  // A session restored after a reload has timers to show before any event.
+  paint();
   return pill;
 }

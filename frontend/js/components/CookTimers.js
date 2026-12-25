@@ -1,6 +1,7 @@
 // @ts-check
 
 import { formatClock, formatDuration } from "../lib/cookingSteps.js";
+import { doneText } from "../lib/cookingPersist.js";
 import {
   addMinute,
   goToStep,
@@ -70,7 +71,9 @@ export function TimerCard(timer, now) {
   head.className = "cook-timer__head";
   const label = document.createElement("span");
   label.className = "cook-timer__label";
-  const stateText = { done: "Time’s up", running: "Running", paused: "Paused" }[state];
+  const stateText = { done: doneText(timer, now), running: "Running", paused: "Paused" }[
+    state
+  ];
   label.textContent = `${timer.label} · ${stateText}`;
   head.append(label, removeButton(timer, `card-remove:${timer.id}`, "cook-timer__remove"));
 
