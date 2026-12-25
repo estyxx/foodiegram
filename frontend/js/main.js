@@ -8,6 +8,7 @@ import { isRecipeRoute } from "./lib/shellState.js";
 import { markActiveNav, showSignedOut, startShell } from "./shell.js";
 import { renderBrowse } from "./views/browse.js";
 import { renderDetail } from "./views/detail.js";
+import { renderMove } from "./views/move.js";
 import { renderPlan } from "./views/plan.js";
 import { renderPantry } from "./views/pantry.js";
 import { renderQueue } from "./views/queue.js";
@@ -67,6 +68,8 @@ async function route() {
       await renderPantry(view);
     } else if (name === "queue") {
       await renderQueue(view);
+    } else if (name === "move") {
+      await renderMove(view, param);
     } else if (name === "settings") {
       await renderSettings(view);
     } else if (name === "favourites") {

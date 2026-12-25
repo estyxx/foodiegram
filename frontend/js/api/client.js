@@ -814,3 +814,91 @@ export async function deleteTimerAlert(id) {
     throw new ApiError(res.status, "/push/alerts");
   }
 }
+
+/**
+ * @typedef {object} ExerciseCard
+ * @property {string} key "program:exercise-id", as used in nudge links
+ * @property {string} program
+ * @property {string} category
+ * @property {string} exercise_id
+ * @property {string} exercise
+ * @property {string} reps
+ * @property {string} tip
+ * @property {string | null} image_url
+ * @property {string[]} active_days this week's ISO dates with an exercise logged
+ */
+
+/**
+ * @typedef {object} Nudges
+ * @property {boolean} on
+ * @property {number} first_hour
+ * @property {number} last_hour
+ * @property {number} per_day
+ */
+
+/**
+ * One exercise to do now: the one a nudge named, or a random gentle one.
+ * @param {string} day today, ISO date
+ * @param {{ show?: string, skip?: string[] }} choice
+ * @returns {Promise<ExerciseCard>}
+ */
+export async function getExerciseCard(day, { show, skip = [] }) {
+  const query = new URLSearchParams({ day });
+  if (show) {
+    query.set("show", show);
+  }
+  for (const key of skip) {
+    query.append("skip", key);
+  }
+  const card = await apiFetch(`/exercise-nudges/card?${query}`);
+  return /** @type {ExerciseCard} */ (card);
+}
+
+/**
+ * Log a done exercise; sending the same client_id again is harmless.
+ * @param {ReturnType<typeof import("../lib/exerciseCard.js").completion>} body
+ * @returns {Promise<void>}
+ */
+export async function logExercise(body) {
+  await apiFetch("/exercise-log", { method: "POST", body: JSON.stringify(body) });
+}
+
+/** @returns {Promise<Nudges>} */
+export async function getNudges() {
+  return /** @type {Nudges} */ (await apiFetch("/exercise-nudges"));
+}
+
+/**
+ * Send exercise nudges to this browser.
+ * @param {PushSubscriptionJSON} subscription
+ * @param {string} timeZone IANA name
+ * @returns {Promise<Nudges>}
+ */
+export async function turnOnNudges(subscription, timeZone) {
+  const nudges = await apiFetch("/exercise-nudges", {
+    method: "PUT",
+    body: JSON.stringify({ subscription, time_zone: timeZone }),
+  });
+  return /** @type {Nudges} */ (nudges);
+}
+
+/**
+ * @param {number} firstHour
+ * @param {number} lastHour
+ * @returns {Promise<Nudges>}
+ */
+export async function changeNudgeHours(firstHour, lastHour) {
+  const nudges = await apiFetch("/exercise-nudges/hours", {
+    method: "PUT",
+    body: JSON.stringify({ hours: { first_hour: firstHour, last_hour: lastHour } }),
+  });
+  return /** @type {Nudges} */ (nudges);
+}
+
+/** @returns {Promise<void>} */
+export async function turnOffNudges() {
+  const res = await fetch(`${API_BASE}/exercise-nudges`, { method: "DELETE" });
+  if (!res.ok) {
+    throw new ApiError(res.status, "/exercise-nudges");
+  }
+}

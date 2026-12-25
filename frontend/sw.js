@@ -1,6 +1,6 @@
 // Dispensa service worker: an offline app shell and the last-loaded data, while
 // staying fresh online (network-first, falling back to cache only when offline).
-const CACHE = "dispensa-v5";
+const CACHE = "dispensa-v6";
 
 // The app shell: enough to open offline and render the frame. The rest of the JS
 // modules and any data are cached at runtime on first online use.
@@ -10,6 +10,7 @@ const SHELL = [
   "/css/tokens.css",
   "/css/base.css",
   "/css/components.css",
+  "/css/move.css",
   "/css/shell.css",
   "/js/main.js",
   "/manifest.webmanifest",
@@ -87,10 +88,11 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// "Time's up" from the server (D63), while the app is closed or the phone locked.
+// "Time's up" (D63) and exercise nudges (D64), while the app is closed or the phone
+// locked.
 // iOS requires every push to show a notification, so there is no silent path.
 self.addEventListener("push", (event) => {
-  /** @type {{ title?: string, body?: string, tag?: string }} */
+  /** @type {{ title?: string, body?: string, tag?: string, url?: string | null }} */
   let message = {};
   try {
     message = event.data ? event.data.json() : {};
@@ -101,24 +103,31 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(message.title || "Dispensa", {
       body: message.body || "",
       tag: message.tag,
+      data: { url: message.url || null },
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
     }),
   );
 });
 
-// Tapping the notification brings the app back, or opens it.
+// Tapping the notification brings the app back, or opens it, on the page the
+// message names. Same-page hash links do not reload, so cooking mode survives.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const url = event.notification.data?.url;
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       const open = windows.find((client) => "focus" in client);
-      if (open) {
-        await open.focus();
+      if (!open) {
+        await self.clients.openWindow(url || "/");
         return;
       }
-      await self.clients.openWindow("/");
+      await open.focus();
+      if (url) {
+        // Refused for a page this worker does not control yet.
+        await open.navigate(url).catch(() => self.clients.openWindow(url));
+      }
     })(),
   );
 });
