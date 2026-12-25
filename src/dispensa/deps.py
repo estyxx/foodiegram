@@ -11,6 +11,7 @@ from starlette.requests import Request
 from dispensa.ai.repair import build_extraction_agent, extract_recipe
 from dispensa.api_session import MIN_SECRET_LENGTH, OWNER_STATE, LoginConfig
 from dispensa.app.ingest import ThumbnailUploader
+from dispensa.app.push_pass import PushClock
 from dispensa.app.timer_alerts import PushSender
 from dispensa.domain.errors import ConfigurationError
 from dispensa.domain.models import ExtractedRecipe
@@ -237,4 +238,10 @@ def get_push_sender() -> WebPushSender | None:
     )
 
 
+def get_push_clock(request: Request) -> PushClock:
+    """Return the running app's push clock (set in create_app)."""
+    return cast("PushClock", request.app.state.push_clock)
+
+
+PushClockDep = Annotated[PushClock, Depends(get_push_clock)]
 PushSenderDep = Annotated[PushSender | None, Depends(get_push_sender)]

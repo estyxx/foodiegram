@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from dispensa.api_auth import BasicAuthMiddleware
 from dispensa.api_headers import SecurityHeadersMiddleware
 from dispensa.api_login import CodeExchanger, WorkOSCodeExchanger, build_login_router
+from dispensa.app.push_pass import PushClock
 from dispensa.app.version import log_runtime_probe
 from dispensa.deps import (
     AuthConfig,
@@ -98,6 +99,7 @@ def create_app(
     # guarded) that would map every private endpoint for a visitor.
     app = FastAPI(title="Dispensa API", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.deps = deps
+    app.state.push_clock = PushClock()
     app.state.git_sha = git_sha
     app.state.deployment_id = deployment_id
 

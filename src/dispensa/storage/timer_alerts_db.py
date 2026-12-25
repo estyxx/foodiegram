@@ -1,7 +1,7 @@
 from datetime import UTC
 from typing import TYPE_CHECKING
 
-from sqlmodel import col, select
+from sqlmodel import col, func, select
 
 from dispensa.domain.timer_alerts import PushTarget, TimerAlert
 from dispensa.storage._tables import TimerAlertRow
@@ -54,6 +54,12 @@ class TimerAlertRepository:
             if row is not None:
                 session.delete(row)
                 session.commit()
+
+    def next_due(self) -> datetime | None:
+        """Return when the earliest stored alert is due, or None without any."""
+        with get_session(self._engine) as session:
+            earliest = session.exec(select(func.min(col(TimerAlertRow.due_at)))).one()
+        return earliest.replace(tzinfo=UTC) if earliest is not None else None
 
     def due(self, now: datetime) -> list[TimerAlert]:
         """Return every alert whose time has come, oldest first."""

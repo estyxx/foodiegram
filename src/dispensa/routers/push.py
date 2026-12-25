@@ -7,15 +7,12 @@ from fastapi import APIRouter, HTTPException
 from starlette.concurrency import run_in_threadpool
 
 from dispensa.api_models import PushKeyOut, SendDueOut, TimerAlertIn
-from dispensa.app.timer_alerts import (
-    cancel_timer_alert,
-    schedule_timer_alert,
-    send_due_alerts,
-)
-from dispensa.deps import DepsDep, PushSenderDep
+from dispensa.app.timer_alerts import cancel_timer_alert, schedule_timer_alert
+from dispensa.deps import DepsDep, PushClockDep, PushSenderDep
 from dispensa.domain.timer_alerts import PushTarget
 
 if TYPE_CHECKING:
+    from dispensa.app.push_pass import PushClock
     from dispensa.app.timer_alerts import PushSender
     from dispensa.storage.timer_alerts_db import TimerAlertRepository
 
@@ -36,10 +33,15 @@ def _require(sender: PushSender | None) -> PushSender:
     return sender
 
 
-async def _send_due(*, alerts: TimerAlertRepository, sender: PushSender) -> None:
+async def _send_due(
+    *,
+    clock: PushClock,
+    alerts: TimerAlertRepository,
+    sender: PushSender,
+) -> None:
     """Send whatever is due now; the minute ping retries anything left over."""
     report = await run_in_threadpool(
-        send_due_alerts,
+        clock.run,
         now=datetime.now(tz=UTC),
         alerts=alerts,
         sender=sender,
@@ -54,12 +56,16 @@ async def _send_due(*, alerts: TimerAlertRepository, sender: PushSender) -> None
 
 
 def _wake_at(
-    seconds: float, *, alerts: TimerAlertRepository, sender: PushSender
+    seconds: float,
+    *,
+    clock: PushClock,
+    alerts: TimerAlertRepository,
+    sender: PushSender,
 ) -> None:
     """Send due alerts after `seconds`, if this server is still awake then."""
 
     def spawn() -> None:
-        task = asyncio.create_task(_send_due(alerts=alerts, sender=sender))
+        task = asyncio.create_task(_send_due(clock=clock, alerts=alerts, sender=sender))
         _wakes.add(task)
         task.add_done_callback(_finished)
 
@@ -84,6 +90,7 @@ async def put_timer_alert(
     alert_id: str,
     body: TimerAlertIn,
     deps: DepsDep,
+    clock: PushClockDep,
     sender: PushSenderDep,
 ) -> None:
     """Ring this browser when the timer ends; a second PUT moves the time."""
@@ -100,7 +107,8 @@ async def put_timer_alert(
         now=datetime.now(tz=UTC),
         alerts=deps.timer_alerts,
     )
-    _wake_at(body.seconds, alerts=deps.timer_alerts, sender=push)
+    clock.changed()
+    _wake_at(body.seconds, clock=clock, alerts=deps.timer_alerts, sender=push)
 
 
 @router.delete("/alerts/{alert_id}", status_code=204)
@@ -110,10 +118,14 @@ async def delete_timer_alert(alert_id: str, deps: DepsDep) -> None:
 
 
 @router.post("/send-due")
-async def send_due(deps: DepsDep, sender: PushSenderDep) -> SendDueOut:
+async def send_due(
+    deps: DepsDep,
+    clock: PushClockDep,
+    sender: PushSenderDep,
+) -> SendDueOut:
     """Send every due alert; called each minute by the outside scheduler."""
     report = await run_in_threadpool(
-        send_due_alerts,
+        clock.run,
         now=datetime.now(tz=UTC),
         alerts=deps.timer_alerts,
         sender=_require(sender),

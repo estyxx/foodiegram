@@ -5,9 +5,10 @@ from http import HTTPStatus
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine
+from sqlalchemy import Engine, event
 
 from dispensa.api import create_app
+from dispensa.app.push_pass import PushClock
 from dispensa.app.timer_alerts import (
     cancel_timer_alert,
     schedule_timer_alert,
@@ -214,3 +215,59 @@ def test_unusable_subscription_keys_count_as_gone() -> None:
 
     with pytest.raises(PushTargetGoneError):
         sender.send(target, title="t", body="b", tag="x")
+
+
+def test_an_idle_ping_never_touches_the_database(db_engine: Engine) -> None:
+    """Minute pings must let Neon suspend: only a pass near a due time reads it."""
+    alerts = TimerAlertRepository(db_engine)
+    clock = PushClock()
+    sender = FakeSender()
+    _schedule(alerts, "t", 600)
+    queries: list[str] = []
+
+    def record(*args: object) -> None:
+        queries.append(str(args[2]))
+
+    clock.run(now=_NOW, alerts=alerts, sender=sender)
+    event.listen(db_engine, "before_cursor_execute", record)
+    try:
+        for minute in range(1, 10):
+            now = _NOW + timedelta(minutes=minute)
+            clock.run(now=now, alerts=alerts, sender=sender)
+        assert queries == []
+        report = clock.run(
+            now=_NOW + timedelta(minutes=10),
+            alerts=alerts,
+            sender=sender,
+        )
+    finally:
+        event.remove(db_engine, "before_cursor_execute", record)
+
+    assert report.sent == 1
+
+
+def test_a_new_alert_is_seen_by_the_next_ping(db_engine: Engine) -> None:
+    """A write resets the clock, so a timer set after an idle pass still rings."""
+    alerts = TimerAlertRepository(db_engine)
+    clock = PushClock()
+    sender = FakeSender()
+    clock.run(now=_NOW, alerts=alerts, sender=sender)
+
+    _schedule(alerts, "t", 60)
+    clock.changed()
+    clock.run(now=_NOW + timedelta(minutes=1), alerts=alerts, sender=sender)
+
+    assert sender.sent == ["t|Pasta: time's up"]
+
+
+def test_a_failed_push_is_tried_again_by_the_next_ping(db_engine: Engine) -> None:
+    """A passing failure must not wait for the long recheck."""
+    alerts = TimerAlertRepository(db_engine)
+    clock = PushClock()
+    sender = FakeSender(errors=[PushSendError("503")])
+    _schedule(alerts, "t", 60)
+
+    clock.run(now=_NOW + timedelta(minutes=1), alerts=alerts, sender=sender)
+    clock.run(now=_NOW + timedelta(minutes=2), alerts=alerts, sender=sender)
+
+    assert sender.sent == ["t|Pasta: time's up"]
