@@ -1,12 +1,14 @@
 import asyncio
 import logging
 from datetime import UTC, datetime
+from random import SystemRandom
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, HTTPException
 from starlette.concurrency import run_in_threadpool
 
 from dispensa.api_models import PushKeyOut, SendDueOut, TimerAlertIn
+from dispensa.app.push_pass import PushStores
 from dispensa.app.timer_alerts import cancel_timer_alert, schedule_timer_alert
 from dispensa.deps import DepsDep, PushClockDep, PushSenderDep
 from dispensa.domain.timer_alerts import PushTarget
@@ -14,7 +16,7 @@ from dispensa.domain.timer_alerts import PushTarget
 if TYPE_CHECKING:
     from dispensa.app.push_pass import PushClock
     from dispensa.app.timer_alerts import PushSender
-    from dispensa.storage.timer_alerts_db import TimerAlertRepository
+    from dispensa.deps import Deps
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +26,7 @@ router = APIRouter(prefix="/api/push")
 _WAKE_SLACK_SECONDS = 0.5
 # Wake-up tasks in flight; asyncio keeps only weak references to tasks.
 _wakes: set[asyncio.Task[None]] = set()
+_rng = SystemRandom()
 
 
 def _require(sender: PushSender | None) -> PushSender:
@@ -33,22 +36,32 @@ def _require(sender: PushSender | None) -> PushSender:
     return sender
 
 
+def _stores(deps: Deps) -> PushStores:
+    """Pick the repositories a push pass needs."""
+    return PushStores(
+        alerts=deps.timer_alerts,
+        nudges=deps.exercise_nudges,
+        log=deps.exercise_log,
+    )
+
+
 async def _send_due(
     *,
     clock: PushClock,
-    alerts: TimerAlertRepository,
+    stores: PushStores,
     sender: PushSender,
 ) -> None:
     """Send whatever is due now; the minute ping retries anything left over."""
     report = await run_in_threadpool(
         clock.run,
         now=datetime.now(tz=UTC),
-        alerts=alerts,
+        stores=stores,
         sender=sender,
+        rng=_rng,
     )
     if report.sent or report.dropped or report.retrying:
         logger.info(
-            "Timer alerts: %s sent, %s dropped, %s retrying",
+            "Pushes: %s sent, %s dropped, %s retrying",
             report.sent,
             report.dropped,
             report.retrying,
@@ -59,13 +72,13 @@ def _wake_at(
     seconds: float,
     *,
     clock: PushClock,
-    alerts: TimerAlertRepository,
+    stores: PushStores,
     sender: PushSender,
 ) -> None:
     """Send due alerts after `seconds`, if this server is still awake then."""
 
     def spawn() -> None:
-        task = asyncio.create_task(_send_due(clock=clock, alerts=alerts, sender=sender))
+        task = asyncio.create_task(_send_due(clock=clock, stores=stores, sender=sender))
         _wakes.add(task)
         task.add_done_callback(_finished)
 
@@ -108,7 +121,7 @@ async def put_timer_alert(
         alerts=deps.timer_alerts,
     )
     clock.changed()
-    _wake_at(body.seconds, clock=clock, alerts=deps.timer_alerts, sender=push)
+    _wake_at(body.seconds, clock=clock, stores=_stores(deps), sender=push)
 
 
 @router.delete("/alerts/{alert_id}", status_code=204)
@@ -123,12 +136,13 @@ async def send_due(
     clock: PushClockDep,
     sender: PushSenderDep,
 ) -> SendDueOut:
-    """Send every due alert; called each minute by the outside scheduler."""
+    """Send every due push; called each minute by the outside scheduler."""
     report = await run_in_threadpool(
         clock.run,
         now=datetime.now(tz=UTC),
-        alerts=deps.timer_alerts,
+        stores=_stores(deps),
         sender=_require(sender),
+        rng=_rng,
     )
     return SendDueOut(
         sent=report.sent,

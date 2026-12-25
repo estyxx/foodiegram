@@ -5,6 +5,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from dispensa.domain.enums import Difficulty, FoodGroup, PantryLocation
 from dispensa.domain.exercise_log import ExerciseCategory, ExerciseProgram
+from dispensa.domain.exercise_nudges import NudgeHours
 from dispensa.domain.models import CategoryServing, ExtractedCategoryServing, Recipe
 from dispensa.domain.proteins import category_servings_for, facets_for
 
@@ -583,3 +584,44 @@ class SendDueOut(BaseModel):
     sent: int
     dropped: int
     retrying: int
+
+
+class NudgesIn(BaseModel):
+    """PUT body: send exercise nudges to this subscription."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    subscription: PushSubscriptionIn
+    time_zone: str = Field(min_length=1, max_length=64)
+    hours: NudgeHours = NudgeHours()
+
+
+class NudgeHoursIn(BaseModel):
+    """PUT body: the local hours nudges may arrive in."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    hours: NudgeHours
+
+
+class NudgesOut(BaseModel):
+    """Whether exercise nudges are on, and their hours."""
+
+    on: bool
+    first_hour: int
+    last_hour: int
+    per_day: int
+
+
+class ExerciseCardOut(BaseModel):
+    """One exercise to do now, and the days already moved this week."""
+
+    key: str
+    program: ExerciseProgram
+    category: ExerciseCategory
+    exercise_id: str
+    exercise: str
+    reps: str
+    tip: str
+    image_url: str | None
+    active_days: tuple[date, ...]

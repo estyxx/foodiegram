@@ -215,7 +215,10 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "body-is-separate"
 type = "forbidden"
-source_modules = ["dispensa.domain.exercise_log"]
+source_modules = [
+    "dispensa.domain.exercise_log",
+    "dispensa.domain.exercise_nudges",
+]
 forbidden_modules = [
     "dispensa.domain.planning",
     "dispensa.domain.pantry",

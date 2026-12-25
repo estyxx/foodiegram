@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
+from random import SystemRandom
 
 import pytest
 from fastapi import FastAPI
@@ -8,8 +9,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, event
 
 from dispensa.api import create_app
-from dispensa.app.push_pass import PushClock
+from dispensa.app.push_pass import PushClock, PushStores
 from dispensa.app.timer_alerts import (
+    SendReport,
     cancel_timer_alert,
     schedule_timer_alert,
     send_due_alerts,
@@ -20,6 +22,7 @@ from dispensa.domain.timer_alerts import PushTarget
 from dispensa.notify import WebPushSender, generate_vapid_key
 from dispensa.storage.batches_db import BatchRepository
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
+from dispensa.storage.exercise_nudges_db import ExerciseNudgeRepository
 from dispensa.storage.extractions_db import ExtractionRepository
 from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.pantry_db import PantryRepository
@@ -49,9 +52,17 @@ class FakeSender:
     sent: list[str] = field(default_factory=list)
     errors: list[Exception] = field(default_factory=list)
 
-    def send(self, target: PushTarget, *, title: str, body: str, tag: str) -> None:
+    def send(
+        self,
+        target: PushTarget,
+        *,
+        title: str,
+        body: str,
+        tag: str,
+        url: str | None = None,
+    ) -> None:
         """Record or fail one push."""
-        del target, body
+        del target, body, url
         if self.errors:
             raise self.errors.pop(0)
         self.sent.append(f"{tag}|{title}")
@@ -149,6 +160,7 @@ def client(db_engine: Engine, sender: FakeSender) -> TestClient:
             settings=SettingsRepository(db_engine),
             targets=TargetRepository(db_engine),
             exercise_log=ExerciseLogRepository(db_engine),
+            exercise_nudges=ExerciseNudgeRepository(db_engine),
             pending=PendingLinkRepository(db_engine),
             batches=BatchRepository(db_engine),
             timer_alerts=TimerAlertRepository(db_engine),
@@ -217,6 +229,25 @@ def test_unusable_subscription_keys_count_as_gone() -> None:
         sender.send(target, title="t", body="b", tag="x")
 
 
+def _ping(
+    clock: PushClock,
+    sender: FakeSender,
+    *,
+    now: datetime,
+    engine: Engine,
+) -> SendReport:
+    return clock.run(
+        now=now,
+        stores=PushStores(
+            alerts=TimerAlertRepository(engine),
+            nudges=ExerciseNudgeRepository(engine),
+            log=ExerciseLogRepository(engine),
+        ),
+        sender=sender,
+        rng=SystemRandom(),
+    )
+
+
 def test_an_idle_ping_never_touches_the_database(db_engine: Engine) -> None:
     """Minute pings must let Neon suspend: only a pass near a due time reads it."""
     alerts = TimerAlertRepository(db_engine)
@@ -228,18 +259,14 @@ def test_an_idle_ping_never_touches_the_database(db_engine: Engine) -> None:
     def record(*args: object) -> None:
         queries.append(str(args[2]))
 
-    clock.run(now=_NOW, alerts=alerts, sender=sender)
+    _ping(clock, sender, now=_NOW, engine=db_engine)
     event.listen(db_engine, "before_cursor_execute", record)
     try:
         for minute in range(1, 10):
             now = _NOW + timedelta(minutes=minute)
-            clock.run(now=now, alerts=alerts, sender=sender)
+            _ping(clock, sender, now=now, engine=db_engine)
         assert queries == []
-        report = clock.run(
-            now=_NOW + timedelta(minutes=10),
-            alerts=alerts,
-            sender=sender,
-        )
+        report = _ping(clock, sender, now=_NOW + timedelta(minutes=10), engine=db_engine)
     finally:
         event.remove(db_engine, "before_cursor_execute", record)
 
@@ -251,11 +278,11 @@ def test_a_new_alert_is_seen_by_the_next_ping(db_engine: Engine) -> None:
     alerts = TimerAlertRepository(db_engine)
     clock = PushClock()
     sender = FakeSender()
-    clock.run(now=_NOW, alerts=alerts, sender=sender)
+    _ping(clock, sender, now=_NOW, engine=db_engine)
 
     _schedule(alerts, "t", 60)
     clock.changed()
-    clock.run(now=_NOW + timedelta(minutes=1), alerts=alerts, sender=sender)
+    _ping(clock, sender, now=_NOW + timedelta(minutes=1), engine=db_engine)
 
     assert sender.sent == ["t|Pasta: time's up"]
 
@@ -267,7 +294,7 @@ def test_a_failed_push_is_tried_again_by_the_next_ping(db_engine: Engine) -> Non
     sender = FakeSender(errors=[PushSendError("503")])
     _schedule(alerts, "t", 60)
 
-    clock.run(now=_NOW + timedelta(minutes=1), alerts=alerts, sender=sender)
-    clock.run(now=_NOW + timedelta(minutes=2), alerts=alerts, sender=sender)
+    _ping(clock, sender, now=_NOW + timedelta(minutes=1), engine=db_engine)
+    _ping(clock, sender, now=_NOW + timedelta(minutes=2), engine=db_engine)
 
     assert sender.sent == ["t|Pasta: time's up"]

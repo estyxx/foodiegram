@@ -23,8 +23,16 @@ class PushSender(Protocol):
         """The VAPID public key browsers subscribe with."""
         ...
 
-    def send(self, target: PushTarget, *, title: str, body: str, tag: str) -> None:
-        """Deliver it, or raise PushTargetGoneError / PushSendError."""
+    def send(
+        self,
+        target: PushTarget,
+        *,
+        title: str,
+        body: str,
+        tag: str,
+        url: str | None = None,
+    ) -> None:
+        """Deliver it (a tap opens url), or raise PushTargetGoneError / PushSendError."""
         ...
 
 

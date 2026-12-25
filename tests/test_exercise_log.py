@@ -19,6 +19,7 @@ from dispensa.images import UploadedImage, delivery_url
 from dispensa.settings import Settings
 from dispensa.storage.batches_db import BatchRepository
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
+from dispensa.storage.exercise_nudges_db import ExerciseNudgeRepository
 from dispensa.storage.extractions_db import ExtractionRepository
 from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.pantry_db import PantryRepository
@@ -95,6 +96,7 @@ def client(engine: Engine) -> TestClient:
         settings=SettingsRepository(engine),
         targets=TargetRepository(engine),
         exercise_log=ExerciseLogRepository(engine),
+        exercise_nudges=ExerciseNudgeRepository(engine),
         pending=PendingLinkRepository(engine),
         batches=BatchRepository(engine),
         timer_alerts=TimerAlertRepository(engine),

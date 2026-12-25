@@ -51,13 +51,21 @@ class WebPushSender:
         self._subject = subject
         self.public_key = public_key_for(private_key)
 
-    def send(self, target: PushTarget, *, title: str, body: str, tag: str) -> None:
-        """Deliver one notification.
+    def send(
+        self,
+        target: PushTarget,
+        *,
+        title: str,
+        body: str,
+        tag: str,
+        url: str | None = None,
+    ) -> None:
+        """Deliver one notification; tapping it opens url, or just the app.
 
         Raises PushTargetGoneError when the subscription is gone for good and
         PushSendError for anything that may work on a later try.
         """
-        payload = json.dumps({"title": title, "body": body, "tag": tag})
+        payload = json.dumps({"title": title, "body": body, "tag": tag, "url": url})
         try:
             webpush(
                 subscription_info={
