@@ -150,6 +150,8 @@ class UserSettingsRow(SQLModel, table=True):
         foreign_key="kitchens.id",
         ondelete="SET NULL",
     )
+    # NULL until the owner chooses one (D67).
+    daily_kcal_target: int | None = None
 
 
 class PantryItemRow(SQLModel, table=True):
@@ -189,6 +191,22 @@ class ExerciseLogRow(SQLModel, table=True):
     category: str
     done_on: date = Field(index=True)
     completed_at: datetime
+
+
+class FoodLogRow(SQLModel, table=True):
+    """Something eaten on a local day, with one portion's calories (D67)."""
+
+    __tablename__ = "food_log"
+
+    id: int | None = Field(default=None, primary_key=True)
+    day: date = Field(index=True)
+    meal: str
+    name: str
+    portions: float
+    kcal_per_portion: int
+    is_estimate: bool
+    # Not a foreign key: deleting a recipe must not rewrite what was eaten.
+    recipe_code: str | None = Field(default=None, index=True)
 
 
 class UserStateRow(SQLModel, table=True):

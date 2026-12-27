@@ -11,6 +11,14 @@ if TYPE_CHECKING:
 _ROW_ID = 1
 
 
+def _to_settings(row: UserSettingsRow) -> UserSettings:
+    """Map the settings row to the domain model."""
+    return UserSettings(
+        current_kitchen_id=row.current_kitchen_id,
+        daily_kcal_target=row.daily_kcal_target,
+    )
+
+
 class SettingsRepository:
     """Store for the owner's app preferences (one row)."""
 
@@ -24,13 +32,14 @@ class SettingsRepository:
             row = session.get(UserSettingsRow, _ROW_ID)
             if row is None:
                 return UserSettings()
-            return UserSettings(current_kitchen_id=row.current_kitchen_id)
+            return _to_settings(row)
 
     def save(self, settings: UserSettings) -> UserSettings:
         """Store the settings and return them as saved."""
         with get_session(self._engine) as session:
             row = session.get(UserSettingsRow, _ROW_ID) or UserSettingsRow(id=_ROW_ID)
             row.current_kitchen_id = settings.current_kitchen_id
+            row.daily_kcal_target = settings.daily_kcal_target
             session.add(row)
             session.commit()
-            return UserSettings(current_kitchen_id=row.current_kitchen_id)
+            return _to_settings(row)

@@ -816,6 +816,35 @@ export async function deleteTimerAlert(id) {
 }
 
 /**
+ * @typedef {object} FoodEntry
+ * @property {number | null} id
+ * @property {string} meal "breakfast", "lunch", "dinner" or "snack"
+ * @property {string} name
+ * @property {number} portions
+ * @property {number} kcal for all the portions
+ * @property {boolean} is_estimate
+ * @property {string | null} recipe_code
+ */
+
+/**
+ * One day's food; the server does the sums.
+ * @typedef {object} CalorieDay
+ * @property {string} day ISO date
+ * @property {number} total_kcal
+ * @property {number | null} target_kcal null until one is chosen
+ * @property {number | null} left_kcal below zero when past the target
+ * @property {FoodEntry[]} entries in the order they were logged
+ */
+
+/**
+ * @param {string} day ISO date, the day the person lived
+ * @returns {Promise<CalorieDay>}
+ */
+export async function getCalorieDay(day) {
+  return /** @type {CalorieDay} */ (await apiFetch(`/food-log?day=${day}`));
+}
+
+/**
  * @typedef {object} ExerciseCard
  * @property {string} key "program:exercise-id", as used in nudge links
  * @property {string} program

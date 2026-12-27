@@ -27,6 +27,7 @@ from dispensa.deps import (
 from dispensa.routers import (
     exercise_log,
     exercise_nudges,
+    food_log,
     instagram,
     kitchens,
     meta,
@@ -139,6 +140,7 @@ def create_app(
     app.include_router(meta.router)
     app.include_router(exercise_log.router)
     app.include_router(exercise_nudges.router)
+    app.include_router(food_log.router)
     app.include_router(instagram.router)
     app.include_router(push.router)
     if login is not None:

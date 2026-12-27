@@ -165,6 +165,8 @@ legible.
   tools (`add_meal`, `clear_meal`, `set_portions`, `save_recipe`, `update_recipe`,
   `add`/`update`/`remove_pantry_items`), all thin wrappers over the same use-cases the API
   calls.
+- [x] Calorie log (D67): `log_food`, `get_calories`, `update_food_entries`,
+  `remove_food_entries` and `set_calorie_target`; the `#calories` page shows a day.
 
 ### Web app and speed
 
@@ -564,6 +566,7 @@ earlier entry is kept and marked, because the reasoning still matters.
 | D64 | Exercise nudges start in the web app: one gentle exercise (Mobilize or Move only, back and wrist) offered 3 times a day at random moments, 11:00 to 20:00 local by default. Answers are Done, Another one, Not now. Progress is days per week, never a streak, so a missed day costs nothing. Late or failed nudges are skipped. The server remembers when the next push is due, so the minute ping leaves Neon asleep. |
 | D65 | Screens build from shared components and do not style their own buttons, chips or status lines. A shared component has its CSS in `css/ui/`, one file per component family, and an entry on `/ui.html`. Dark cooking mode and the recipe page's action row keep their own buttons. |
 | D66 | The back and wrist exercises are pages of the app, not separate ones. They keep their Italian text and the storage names they had, so taps waiting on a phone are not lost. `schiena.html` and `polso.html` only forward to them, for old bookmarks and Home Screen icons. |
+| D67 | Calories are logged by telling Claude. Claude proposes the calories of one portion; the app stores them, marks estimates, multiplies, adds and compares with one daily target the owner sets (none until then, never below 1,200). A recipe logged before reuses its last number, so a dish counts the same each time; recipes themselves hold no calories. The `#calories` page only reads. |
 
 ## Reference
 

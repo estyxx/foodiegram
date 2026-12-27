@@ -24,6 +24,7 @@ from dispensa.storage.db import create_db_engine, init_db
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
 from dispensa.storage.exercise_nudges_db import ExerciseNudgeRepository
 from dispensa.storage.extractions_db import ExtractionRepository
+from dispensa.storage.food_log_db import FoodLogRepository
 from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.pantry_db import PantryRepository
 from dispensa.storage.pending_db import PendingLinkRepository
@@ -52,6 +53,7 @@ class Deps(BaseModel):
     targets: TargetRepository
     exercise_log: ExerciseLogRepository
     exercise_nudges: ExerciseNudgeRepository
+    food_log: FoodLogRepository
     pending: PendingLinkRepository
     batches: BatchRepository
     timer_alerts: TimerAlertRepository
@@ -83,6 +85,7 @@ def build_deps(database_url: str) -> Deps:
         targets=TargetRepository(engine),
         exercise_log=ExerciseLogRepository(engine),
         exercise_nudges=ExerciseNudgeRepository(engine),
+        food_log=FoodLogRepository(engine),
         pending=PendingLinkRepository(engine),
         batches=BatchRepository(engine),
         timer_alerts=TimerAlertRepository(engine),
