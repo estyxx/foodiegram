@@ -89,7 +89,8 @@ src/dispensa/
   cli.py         Typer CLI: `dispensa db …` (maintenance) and `dispensa sync …`
                  (the ingestion pipeline) — the primary way to run everything below
   settings.py    pydantic-settings (reads .env); DATABASE_URL, OpenAI, Cloudinary, auth
-frontend/        SPA (no-build ES modules): css/ tokens+base+components, js/ views+components
+frontend/        SPA (no-build ES modules): css/ tokens+base+ui+components, js/ views+components;
+                 /ui.html shows every shared component
 scripts/         Legacy thin argparse wrappers predating the typer CLI — export.py and
                  import_json.py are still the only way to run those two use-cases (see
                  "Promoting to prod" below); most others are superseded by `sync …`.
