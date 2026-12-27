@@ -1481,7 +1481,7 @@
 /* ---- Desktop week board: meals as rows, days as columns ---- */
 .week-board {
   display: grid;
-  grid-template-columns: 64px repeat(var(--days, 5), minmax(0, 1fr));
+  grid-template-columns: 72px repeat(var(--days, 5), minmax(0, 1fr));
   gap: var(--space-2);
   align-items: stretch;
 }

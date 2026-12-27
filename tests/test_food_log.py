@@ -1,5 +1,6 @@
 from datetime import date
 from http import HTTPStatus
+from typing import Literal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,11 +11,11 @@ from dispensa.api import create_app
 from dispensa.app.food_log import (
     FoodEdit,
     NewFood,
-    calorie_day,
     calorie_days,
     log_food,
     remove_food,
     set_daily_target,
+    set_recipe_calories,
     update_food,
 )
 from dispensa.app.kitchens import add_kitchen, move_to_kitchen
@@ -24,11 +25,15 @@ from dispensa.domain.food_log import (
     CalorieDay,
     FoodEntry,
     FoodMeal,
+    PlannedDay,
+    RecipeCalories,
     average_kcal,
     check_daily_target,
     logged_days,
+    match_dishes,
 )
 from dispensa.domain.models import Recipe
+from dispensa.domain.planning import PlannedMeal
 from dispensa.storage.batches_db import BatchRepository
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
 from dispensa.storage.exercise_nudges_db import ExerciseNudgeRepository
@@ -181,6 +186,7 @@ def test_moving_an_entry_returns_both_days(deps: Deps) -> None:
     before, after = update_food(
         [FoodEdit(id=entry_id, day=_YESTERDAY, kcal_per_portion=250)],
         food_log=deps.food_log,
+        recipes=deps.recipes,
         settings=deps.settings,
     )
 
@@ -233,19 +239,104 @@ def test_no_calories_below_zero() -> None:
         _toast(-1)
 
 
-def test_the_api_returns_the_day_with_its_sums(deps: Deps) -> None:
-    """The page gets totals ready to show, and an empty day is not an error."""
+def _dish(meal: Literal["lunch", "dinner"], *, code: str = _CODE) -> PlannedMeal:
+    """Build a planned dish for the test day."""
+    return PlannedMeal(day=_DAY, meal=meal, recipe_code=code)
+
+
+def _eaten(meal: FoodMeal, *, code: str = _CODE) -> FoodEntry:
+    """Build an eaten portion of a recipe."""
+    return _entry().model_copy(update={"meal": meal, "recipe_code": code})
+
+
+def test_a_dish_pairs_with_its_own_meal_first() -> None:
+    """Leftovers planned twice: eating the dinner leaves the lunch to come."""
+    lunch, dinner = match_dishes(
+        [_dish("lunch"), _dish("dinner")],
+        entries=[_eaten(FoodMeal.DINNER)],
+        recipes={},
+    )
+
+    assert lunch.eaten_as is None
+    assert dinner.eaten_as is not None
+
+
+def test_a_dish_eaten_at_another_meal_is_still_eaten() -> None:
+    """A planned dinner eaten at lunch must not be counted a second time."""
+    (dish,) = match_dishes(
+        [_dish("dinner")],
+        entries=[_eaten(FoodMeal.LUNCH)],
+        recipes={},
+    )
+
+    assert dish.eaten_as is not None
+
+
+def test_dishes_to_come_count_one_portion_until_the_day_is_past() -> None:
+    """Cooking for two is not eating for two, and yesterday's plan is over."""
+    dishes = match_dishes(
+        [_dish("lunch"), _dish("dinner", code="uncounted")],
+        entries=[],
+        recipes={_CODE: RecipeCalories(recipe_code=_CODE, kcal_per_portion=_KCAL)},
+    )
+    eaten = CalorieDay(day=_DAY, entries=(_entry(),), target=_TARGET)
+
+    ahead = PlannedDay(eaten=eaten, dishes=dishes)
+    past = PlannedDay(eaten=eaten, dishes=dishes, is_past=True)
+
+    assert (ahead.planned, ahead.left) == (_KCAL, _TARGET - 2 * _KCAL)
+    assert (past.planned, past.left) == (0, _TARGET - _KCAL)
+
+
+def test_correcting_a_recipe_entry_corrects_the_recipe(deps: Deps) -> None:
+    """The next time the dish is eaten or planned uses the corrected number."""
+    food = NewFood(meal=FoodMeal.LUNCH, recipe_code=_CODE, kcal_per_portion=900)
+    entry_id = _log(deps, food).entries[0].id
+    assert entry_id is not None
+
+    update_food(
+        [FoodEdit(id=entry_id, kcal_per_portion=_KCAL)],
+        food_log=deps.food_log,
+        recipes=deps.recipes,
+        settings=deps.settings,
+    )
+
+    known = deps.food_log.recipe_calories([_CODE])
+    assert known[_CODE].kcal_per_portion == _KCAL
+
+
+def test_calories_for_an_unknown_recipe_change_nothing(deps: Deps) -> None:
+    """All or nothing, naming the code that is not there."""
+    calories = [
+        RecipeCalories(recipe_code=code, kcal_per_portion=_KCAL)
+        for code in (_CODE, "nope")
+    ]
+    with pytest.raises(RecipeNotFoundError, match="nope"):
+        set_recipe_calories(calories, food_log=deps.food_log, recipes=deps.recipes)
+
+    assert deps.food_log.recipe_calories([_CODE]) == {}
+
+
+def test_the_api_returns_the_week_as_the_plan_shows_it(deps: Deps) -> None:
+    """Eaten dishes are ticked, dishes to come are counted, the rest are extras."""
+    monday = date(2026, 12, 21)
     set_daily_target(_TARGET, settings=deps.settings)
-    _log(deps, _toast())
+    for meal in ("lunch", "dinner"):
+        deps.plans.add_meal(
+            week_start=monday, day=_DAY, meal=meal, recipe_code=_CODE, portions=2
+        )
+    lunch = NewFood(meal=FoodMeal.LUNCH, recipe_code=_CODE, kcal_per_portion=_KCAL)
+    _log(deps, _toast(), lunch)
     client = TestClient(create_app(deps=deps))
 
-    body = client.get("/api/food-log", params={"day": "2026-12-27"}).json()
-    empty = client.get("/api/food-log", params={"day": "2026-12-26"})
+    week = client.get("/api/food-log/2026-12-21", params={"today": "2026-12-27"})
+    bad = client.get("/api/food-log/2026-12-22", params={"today": "2026-12-27"})
 
-    assert (body["total_kcal"], body["left_kcal"]) == (_KCAL, _TARGET - _KCAL)
-    assert body["entries"][0]["kcal"] == _KCAL
-    assert empty.status_code == HTTPStatus.OK
-    assert empty.json()["entries"] == []
-    assert (
-        calorie_day(_DAY, food_log=deps.food_log, settings=deps.settings).total == _KCAL
-    )
+    assert bad.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    sunday = week.json()[-1]
+    assert sunday["day"] == "2026-12-27"
+    assert (sunday["eaten_kcal"], sunday["planned_kcal"]) == (2 * _KCAL, _KCAL)
+    assert sunday["left_kcal"] == _TARGET - 3 * _KCAL
+    assert [dish["is_eaten"] for dish in sunday["dishes"]] == [True, False]
+    assert [extra["name"] for extra in sunday["extras"]] == ["toast"]
+    assert week.json()[0]["dishes"] == []

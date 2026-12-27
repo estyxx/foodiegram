@@ -827,21 +827,35 @@ export async function deleteTimerAlert(id) {
  */
 
 /**
- * One day's food; the server does the sums.
- * @typedef {object} CalorieDay
- * @property {string} day ISO date
- * @property {number} total_kcal
- * @property {number | null} target_kcal null until one is chosen
- * @property {number | null} left_kcal below zero when past the target
- * @property {FoodEntry[]} entries in the order they were logged
+ * A planned dish: what was eaten of it, or one portion while it is to come.
+ * @typedef {object} DishCalories
+ * @property {number | null} meal_id The planned meal's id.
+ * @property {number} kcal
+ * @property {boolean} is_estimate
+ * @property {boolean} is_eaten
  */
 
 /**
- * @param {string} day ISO date, the day the person lived
- * @returns {Promise<CalorieDay>}
+ * One day of the plan in calories; the server does the sums.
+ * @typedef {object} FoodDay
+ * @property {string} day ISO date
+ * @property {number} eaten_kcal
+ * @property {number} planned_kcal one portion of each dish still to come
+ * @property {number | null} target_kcal null until one is chosen
+ * @property {number | null} left_kcal after eating the plan; below zero when over
+ * @property {number} uncounted_dishes dishes to come with no calories yet
+ * @property {DishCalories[]} dishes only those with calories
+ * @property {FoodEntry[]} extras food that was not on the plan
  */
-export async function getCalorieDay(day) {
-  return /** @type {CalorieDay} */ (await apiFetch(`/food-log?day=${day}`));
+
+/**
+ * The calories of a plan week, Monday to Sunday.
+ * @param {string} weekStart ISO date of its Monday
+ * @param {string} today ISO date, the person's own day
+ * @returns {Promise<FoodDay[]>}
+ */
+export async function getFoodWeek(weekStart, today) {
+  return /** @type {FoodDay[]} */ (await apiFetch(`/food-log/${weekStart}?today=${today}`));
 }
 
 /**

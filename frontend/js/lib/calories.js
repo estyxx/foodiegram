@@ -2,18 +2,10 @@
 
 import { formatPortion } from "./format.js";
 
-/** @typedef {import("../api/client.js").CalorieDay} CalorieDay */
-/** @typedef {import("../api/client.js").FoodEntry} FoodEntry */
+/** @typedef {import("../api/client.js").FoodDay} FoodDay */
+/** @typedef {import("../api/client.js").DishCalories} DishCalories */
 
 const NUMBER = new Intl.NumberFormat("en-GB");
-
-/** The meals in the order of a day, with their headings. */
-const MEALS = /** @type {const} */ ([
-  ["breakfast", "Breakfast"],
-  ["lunch", "Lunch"],
-  ["dinner", "Dinner"],
-  ["snack", "Snacks"],
-]);
 
 /**
  * "1,240"; an estimate is marked "≈ 1,240".
@@ -26,45 +18,64 @@ export function formatKcal(kcal, isEstimate = false) {
 }
 
 /**
- * The sentence under the day's total.
- * @param {CalorieDay} day
+ * Whether a day has anything to say. An empty past day is unknown, not zero,
+ * and an empty future day has nothing in it yet; today always counts.
+ * @param {FoodDay} food
+ * @param {string} today ISO date
+ * @returns {boolean}
+ */
+export function hasCalories(food, today) {
+  return (
+    food.day === today ||
+    food.eaten_kcal > 0 ||
+    food.planned_kcal > 0 ||
+    food.extras.length > 0
+  );
+}
+
+/**
+ * One stretch of the day's bar, and the number that explains it.
+ * @typedef {object} BarPart
+ * @property {"eaten" | "planned" | "left" | "over"} kind
+ * @property {number} kcal
+ * @property {number} share Its width in the bar, 0 to 1; over has none.
+ */
+
+/**
+ * The day as one bar: eaten, then still planned, then left. The bar is as long
+ * as the target, or as the food when that is more or there is no target.
+ * @param {FoodDay} food
+ * @returns {BarPart[]}
+ */
+export function barParts({ eaten_kcal, planned_kcal, target_kcal, left_kcal }) {
+  const length = Math.max(eaten_kcal + planned_kcal, target_kcal ?? 0, 1);
+  /** @type {BarPart[]} */
+  const parts = [];
+  // On a day still ahead the plan speaks for itself; "0 eaten" says nothing.
+  if (eaten_kcal > 0 || planned_kcal === 0) {
+    parts.push({ kind: "eaten", kcal: eaten_kcal, share: eaten_kcal / length });
+  }
+  if (planned_kcal > 0) {
+    parts.push({ kind: "planned", kcal: planned_kcal, share: planned_kcal / length });
+  }
+  if (left_kcal !== null) {
+    parts.push(
+      left_kcal < 0
+        ? { kind: "over", kcal: -left_kcal, share: 0 }
+        : { kind: "left", kcal: left_kcal, share: left_kcal / length },
+    );
+  }
+  return parts;
+}
+
+/**
+ * What a planned dish's card says about calories.
+ * @param {DishCalories} dish
  * @returns {string}
  */
-export function targetLine({ target_kcal, left_kcal }) {
-  if (target_kcal === null || left_kcal === null) {
-    return "No daily target yet. Tell Claude the number you want.";
-  }
-  const target = formatKcal(target_kcal);
-  if (left_kcal < 0) {
-    return `${formatKcal(-left_kcal)} over your target of ${target}`;
-  }
-  return `${formatKcal(left_kcal)} left of ${target}`;
-}
-
-/**
- * How full the bar is, 0 to 1; a day past its target stays at 1.
- * @param {CalorieDay} day
- * @returns {number}
- */
-export function targetShare({ total_kcal, target_kcal }) {
-  return target_kcal === null ? 0 : Math.min(total_kcal / target_kcal, 1);
-}
-
-/**
- * The day's food under its meals, skipping meals with nothing in them.
- * @param {FoodEntry[]} entries
- * @returns {{ title: string, kcal: number, isEstimate: boolean, entries: FoodEntry[] }[]}
- */
-export function mealGroups(entries) {
-  return MEALS.map(([meal, title]) => {
-    const eaten = entries.filter((entry) => entry.meal === meal);
-    return {
-      title,
-      kcal: eaten.reduce((sum, entry) => sum + entry.kcal, 0),
-      isEstimate: eaten.some((entry) => entry.is_estimate),
-      entries: eaten,
-    };
-  }).filter((group) => group.entries.length > 0);
+export function dishLine({ kcal, is_estimate, is_eaten }) {
+  const amount = formatKcal(kcal, is_estimate);
+  return is_eaten ? `✓ Eaten · ${amount} kcal` : `${amount} kcal a portion`;
 }
 
 /**

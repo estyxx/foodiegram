@@ -1,7 +1,10 @@
 // @ts-check
 
 import { DishCard } from "./DishCard.js";
-import { MEAL_SLOTS } from "../lib/week.js";
+import { DayCalories } from "./DayCalories.js";
+import { FoodList } from "./FoodList.js";
+import { el } from "../lib/dom.js";
+import { DAY_MEALS, isMealSlot } from "../lib/week.js";
 
 /** @typedef {import("../lib/week.js").MealSlot} MealSlot */
 /** @typedef {import("./DishCard.js").Dish} Dish */
@@ -9,6 +12,11 @@ import { MEAL_SLOTS } from "../lib/week.js";
 
 /** @type {Record<MealSlot, string>} */
 export const SLOT_LABEL = { lunch: "Lunch", dinner: "Dinner" };
+
+/** @typedef {typeof DAY_MEALS[number]} DayMeal */
+
+/** @type {Record<DayMeal, string>} */
+export const MEAL_LABEL = { ...SLOT_LABEL, breakfast: "Breakfast", snack: "Snacks" };
 
 /**
  * One day of the shown week, ready to draw.
@@ -20,6 +28,8 @@ export const SLOT_LABEL = { lunch: "Lunch", dinner: "Dinner" };
  * @property {number} dayNumber 27.
  * @property {boolean} isToday
  * @property {Record<MealSlot, Dish[]>} dishes
+ * @property {import("../api/client.js").FoodDay | null} food Null when the day
+ *   has no calories to show.
  */
 
 /**
@@ -128,15 +138,52 @@ export function WeekBoard(handlers) {
       const corner = document.createElement("div");
       /** @type {HTMLElement[]} */
       const cells = [corner, ...days.map(dayHeader)];
-      for (const meal of MEAL_SLOTS) {
-        const label = document.createElement("div");
-        label.className = "week-board__slot";
-        label.textContent = SLOT_LABEL[meal];
-        cells.push(label, ...days.map((day) => buildCell(day, meal, openMenu, handlers, drag)));
+      if (days.some((day) => day.food !== null)) {
+        cells.push(
+          el("div", "week-board__slot week-board__slot--kcal", "Kcal"),
+          ...days.map((day) =>
+            day.food === null ? el("div", "") : DayCalories(day.food, { compact: true }),
+          ),
+        );
+      }
+      for (const meal of DAY_MEALS) {
+        if (isMealSlot(meal)) {
+          cells.push(
+            el("div", "week-board__slot", MEAL_LABEL[meal]),
+            ...days.map((day) => buildCell(day, meal, openMenu, handlers, drag)),
+          );
+        } else if (days.some((day) => extrasAt(day, meal).length > 0)) {
+          cells.push(
+            el("div", "week-board__slot", MEAL_LABEL[meal]),
+            ...days.map((day) => logCell(extrasAt(day, meal))),
+          );
+        }
       }
       board.replaceChildren(...cells);
     },
   };
+}
+
+/**
+ * The food eaten at a meal that was not on the plan.
+ * @param {PlanDay} day
+ * @param {DayMeal} meal
+ * @returns {import("../api/client.js").FoodEntry[]}
+ */
+export function extrasAt(day, meal) {
+  return day.food?.extras.filter((entry) => entry.meal === meal) ?? [];
+}
+
+/**
+ * @param {import("../api/client.js").FoodEntry[]} extras
+ * @returns {HTMLElement}
+ */
+function logCell(extras) {
+  const cell = el("div", "week-board__cell week-board__cell--log");
+  if (extras.length > 0) {
+    cell.append(FoodList(extras));
+  }
+  return cell;
 }
 
 /**
@@ -199,6 +246,11 @@ function buildCell(day, meal, openMenu, handlers, drag) {
       card.addEventListener("dragend", () => drag.end(card));
     }
     cell.append(card);
+  }
+
+  const extras = extrasAt(day, meal);
+  if (extras.length > 0) {
+    cell.append(FoodList(extras));
   }
 
   cell.addEventListener("dragover", (event) => {

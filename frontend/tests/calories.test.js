@@ -2,34 +2,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import {
-  formatKcal,
-  mealGroups,
-  portionLabel,
-  targetLine,
-  targetShare,
-} from "../js/lib/calories.js";
+import { barParts, dishLine, formatKcal, hasCalories, portionLabel } from "../js/lib/calories.js";
+
+const TODAY = "2026-12-27";
 
 /**
- * @param {string} meal
- * @param {number} kcal
- * @param {boolean} [is_estimate]
+ * @param {{ day?: string, eaten?: number, planned?: number, target?: number | null }} [numbers]
  */
-function food(meal, kcal, is_estimate = true) {
-  return { id: 1, meal, name: "x", portions: 1, kcal, is_estimate, recipe_code: null };
-}
-
-/**
- * @param {number} total
- * @param {number | null} target
- */
-function day(total, target) {
+function food({ day = TODAY, eaten = 0, planned = 0, target = null } = {}) {
   return {
-    day: "2026-12-27",
-    total_kcal: total,
+    day,
+    eaten_kcal: eaten,
+    planned_kcal: planned,
     target_kcal: target,
-    left_kcal: target === null ? null : target - total,
-    entries: [],
+    left_kcal: target === null ? null : target - eaten - planned,
+    uncounted_dishes: 0,
+    dishes: [],
+    extras: [],
   };
 }
 
@@ -38,27 +27,47 @@ test("estimates are marked, exact numbers are not", () => {
   assert.equal(formatKcal(90), "90");
 });
 
-test("the target line says what is left, what is over, or that there is none", () => {
-  assert.equal(targetLine(day(1240, 1800)), "560 left of 1,800");
-  assert.equal(targetLine(day(2000, 1800)), "200 over your target of 1,800");
-  assert.match(targetLine(day(1240, null)), /No daily target/);
+test("the bar is eaten, planned, then left, and fills the target", () => {
+  assert.deepEqual(barParts(food({ eaten: 900, planned: 450, target: 1800 })), [
+    { kind: "eaten", kcal: 900, share: 0.5 },
+    { kind: "planned", kcal: 450, share: 0.25 },
+    { kind: "left", kcal: 450, share: 0.25 },
+  ]);
 });
 
-test("the bar stops at full", () => {
-  assert.equal(targetShare(day(900, 1800)), 0.5);
-  assert.equal(targetShare(day(4000, 1800)), 1);
-  assert.equal(targetShare(day(900, null)), 0);
+test("past the target the bar is all food, and says by how much", () => {
+  assert.deepEqual(barParts(food({ eaten: 1500, planned: 500, target: 1800 })), [
+    { kind: "eaten", kcal: 1500, share: 0.75 },
+    { kind: "planned", kcal: 500, share: 0.25 },
+    { kind: "over", kcal: 200, share: 0 },
+  ]);
 });
 
-test("meals come in the order of the day, empty ones left out", () => {
-  const groups = mealGroups([food("snack", 80), food("breakfast", 300, false), food("snack", 20)]);
+test("a day still ahead shows its plan, not zero eaten", () => {
   assert.deepEqual(
-    groups.map(({ title, kcal, isEstimate }) => [title, kcal, isEstimate]),
-    [
-      ["Breakfast", 300, false],
-      ["Snacks", 100, true],
-    ],
+    barParts(food({ planned: 520, target: 1800 })).map((part) => part.kind),
+    ["planned", "left"],
   );
+});
+
+test("without a target nothing is left or over", () => {
+  assert.deepEqual(
+    barParts(food({ eaten: 300 })).map((part) => part.kind),
+    ["eaten"],
+  );
+  assert.equal(barParts(food())[0].share, 0);
+});
+
+test("an empty day shows only when it is today", () => {
+  assert.equal(hasCalories(food(), TODAY), true);
+  assert.equal(hasCalories(food({ day: "2026-12-26" }), TODAY), false);
+  assert.equal(hasCalories(food({ day: "2026-12-28", planned: 480 }), TODAY), true);
+});
+
+test("a dish says it was eaten, or what a portion would add", () => {
+  const dish = { meal_id: 1, kcal: 480, is_estimate: true, is_eaten: false };
+  assert.equal(dishLine(dish), "≈ 480 kcal a portion");
+  assert.equal(dishLine({ ...dish, is_eaten: true }), "✓ Eaten · ≈ 480 kcal");
 });
 
 test("portions are worded only when not exactly one", () => {

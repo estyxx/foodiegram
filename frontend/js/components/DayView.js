@@ -1,8 +1,10 @@
 // @ts-check
 
 import { MobileDishCard } from "./DishCard.js";
-import { SLOT_LABEL, todayPill } from "./WeekBoard.js";
-import { MEAL_SLOTS } from "../lib/week.js";
+import { DayCalories } from "./DayCalories.js";
+import { FoodList } from "./FoodList.js";
+import { MEAL_LABEL, SLOT_LABEL, extrasAt, todayPill } from "./WeekBoard.js";
+import { DAY_MEALS, MEAL_SLOTS, isMealSlot } from "../lib/week.js";
 
 /** @typedef {import("../lib/week.js").MealSlot} MealSlot */
 /** @typedef {import("./WeekBoard.js").PlanDay} PlanDay */
@@ -65,7 +67,17 @@ export function DayView(handlers) {
       if (day.isToday) {
         heading.append(todayPill());
       }
-      panel.append(heading, ...MEAL_SLOTS.map((meal) => mealSection(day, meal, handlers)));
+      panel.append(heading);
+      if (day.food !== null) {
+        panel.append(DayCalories(day.food));
+      }
+      for (const meal of DAY_MEALS) {
+        if (isMealSlot(meal)) {
+          panel.append(mealSection(day, meal, handlers));
+        } else if (extrasAt(day, meal).length > 0) {
+          panel.append(logSection(day, meal));
+        }
+      }
 
       const pager = document.createElement("div");
       pager.className = "day-view__pager";
@@ -158,6 +170,10 @@ function mealSection(day, meal, handlers) {
   const list = document.createElement("div");
   list.className = "day-meal__list";
   list.append(...dishes.map((dish) => MobileDishCard(dish, handlers)));
+  const extras = extrasAt(day, meal);
+  if (extras.length > 0) {
+    list.append(FoodList(extras));
+  }
 
   const add = document.createElement("button");
   add.type = "button";
@@ -169,6 +185,23 @@ function mealSection(day, meal, handlers) {
   list.append(add);
 
   section.append(head, list);
+  return section;
+}
+
+/**
+ * Breakfast or snacks: only what was logged, with nothing to plan.
+ * @param {PlanDay} day
+ * @param {import("./WeekBoard.js").DayMeal} meal
+ * @returns {HTMLElement}
+ */
+function logSection(day, meal) {
+  const section = document.createElement("section");
+  section.className = "day-meal";
+  section.setAttribute("aria-label", MEAL_LABEL[meal]);
+  const label = document.createElement("span");
+  label.className = "day-meal__label";
+  label.textContent = MEAL_LABEL[meal];
+  section.append(label, FoodList(extrasAt(day, meal)));
   return section;
 }
 

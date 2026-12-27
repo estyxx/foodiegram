@@ -6,13 +6,14 @@ import pytest
 from sqlalchemy import Engine
 
 from dispensa.app.food_log import FoodEdit, NewFood
-from dispensa.domain.food_log import FoodMeal
+from dispensa.domain.food_log import FoodMeal, RecipeCalories
 from dispensa.mcp_server import mcp
 from dispensa.mcp_server.food_tools import (
     get_calories,
     log_food,
     remove_food_entries,
     set_calorie_target,
+    set_recipe_calories,
     update_food_entries,
 )
 from dispensa.storage.food_log_db import FoodLogRepository
@@ -71,6 +72,10 @@ def test_errors_say_what_to_do_next() -> None:
     unknown = NewFood(meal=FoodMeal.LUNCH, recipe_code="nope", kcal_per_portion=1)
     with pytest.raises(ValueError, match="search_recipes"):
         log_food(day=_DAY, foods=[unknown])
+    with pytest.raises(ValueError, match="search_recipes"):
+        set_recipe_calories(
+            calories=[RecipeCalories(recipe_code="nope", kcal_per_portion=1)]
+        )
     with pytest.raises(ValueError, match="get_calories"):
         remove_food_entries(ids=[999])
     with pytest.raises(ValueError, match="get_calories"):

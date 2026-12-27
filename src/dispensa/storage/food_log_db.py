@@ -2,12 +2,12 @@ from typing import TYPE_CHECKING
 
 from sqlmodel import col, select
 
-from dispensa.domain.food_log import FoodEntry
-from dispensa.storage._tables import FoodLogRow
+from dispensa.domain.food_log import FoodEntry, RecipeCalories
+from dispensa.storage._tables import FoodLogRow, RecipeCaloriesRow
 from dispensa.storage.db import get_session
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Collection, Sequence
     from datetime import date
 
     from sqlalchemy import Engine
@@ -41,7 +41,7 @@ def _fill(row: FoodLogRow, entry: FoodEntry) -> None:
 
 
 class FoodLogRepository:
-    """Store for what was eaten, one row per food."""
+    """Store for what was eaten, and what one portion of a recipe counts."""
 
     def __init__(self, engine: Engine) -> None:
         """Bind the repository to a database engine."""
@@ -84,16 +84,35 @@ class FoodLogRepository:
             ).all()
             return {row.id: _to_entry(row) for row in rows if row.id is not None}
 
-    def latest_for_recipe(self, recipe_code: str) -> FoodEntry | None:
-        """Return the last logged entry of a recipe, or None if it never was."""
+    def recipe_calories(self, codes: Collection[str]) -> dict[str, RecipeCalories]:
+        """Return the known calories among these recipes, by code."""
         with get_session(self._engine) as session:
-            row = session.exec(
-                select(FoodLogRow)
-                .where(col(FoodLogRow.recipe_code) == recipe_code)
-                .order_by(col(FoodLogRow.id).desc())
-                .limit(1),
-            ).first()
-            return None if row is None else _to_entry(row)
+            rows = session.exec(
+                select(RecipeCaloriesRow).where(
+                    col(RecipeCaloriesRow.recipe_code).in_(codes),
+                ),
+            ).all()
+            return {
+                row.recipe_code: RecipeCalories(
+                    recipe_code=row.recipe_code,
+                    kcal_per_portion=row.kcal_per_portion,
+                    is_estimate=row.is_estimate,
+                )
+                for row in rows
+            }
+
+    def save_recipe_calories(self, recipes: Sequence[RecipeCalories]) -> None:
+        """Store each recipe's calories, replacing what it had."""
+        with get_session(self._engine) as session:
+            for recipe in recipes:
+                session.merge(
+                    RecipeCaloriesRow(
+                        recipe_code=recipe.recipe_code,
+                        kcal_per_portion=recipe.kcal_per_portion,
+                        is_estimate=recipe.is_estimate,
+                    ),
+                )
+            session.commit()
 
     def update_all(self, entries: Sequence[FoodEntry]) -> None:
         """Replace the stored fields of each entry, by id, in one transaction."""

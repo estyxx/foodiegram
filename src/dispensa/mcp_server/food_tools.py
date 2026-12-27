@@ -13,8 +13,9 @@ from dispensa.app.food_log import (
     update_food,
 )
 from dispensa.app.food_log import log_food as log_food_use_case
+from dispensa.app.food_log import set_recipe_calories as set_recipe_calories_use_case
 from dispensa.domain.errors import FoodEntryNotFoundError, RecipeNotFoundError
-from dispensa.domain.food_log import average_kcal
+from dispensa.domain.food_log import RecipeCalories, average_kcal
 from dispensa.mcp_server.runtime import get_deps, mcp
 
 if TYPE_CHECKING:
@@ -68,8 +69,8 @@ def log_food(
                 "one portion; the app multiplies and adds. `is_estimate`: leave "
                 "true unless the number comes from a label or from the user. "
                 "`recipe_code`: set it for a library recipe; `name` may then be "
-                "left out, and so may `kcal_per_portion` if that recipe was logged "
-                "before (its last number is used again)."
+                "left out, and so may `kcal_per_portion` if that recipe already "
+                "has calories (logged before, or set_recipe_calories)."
             ),
             min_length=1,
         ),
@@ -78,7 +79,7 @@ def log_food(
     """Log what the user ate on a day and return that day with its total.
 
     For a planned meal, take the recipe code from get_planning_context; for a
-    recipe never logged before, read it with get_recipe and estimate one portion
+    recipe without calories yet, read it with get_recipe and estimate one portion
     from its ingredients and servings. Ask when the amount is unclear and would
     change the number a lot; otherwise estimate and say what you assumed. All or
     nothing: on an error, nothing is logged.
@@ -156,7 +157,12 @@ def update_food_entries(
     logger.info("update_food_entries: ids=%s", [edit.id for edit in edits])
     deps = get_deps()
     try:
-        days = update_food(edits, food_log=deps.food_log, settings=deps.settings)
+        days = update_food(
+            edits,
+            food_log=deps.food_log,
+            recipes=deps.recipes,
+            settings=deps.settings,
+        )
     except FoodEntryNotFoundError as exc:
         msg = f"{exc}. Call get_calories for the current ids."
         raise ValueError(msg) from exc
@@ -183,6 +189,40 @@ def remove_food_entries(
         msg = f"{exc}. Call get_calories for the current ids."
         raise ValueError(msg) from exc
     return [_to_mcp_day(day) for day in days]
+
+
+@mcp.tool()
+def set_recipe_calories(
+    *,
+    calories: Annotated[
+        list[RecipeCalories],
+        Field(
+            description=(
+                "One per recipe: `recipe_code`, `kcal_per_portion` for one "
+                "person's portion, and `is_estimate` (leave true unless the user "
+                "gave the number)."
+            ),
+            min_length=1,
+        ),
+    ],
+) -> dict[str, Any]:
+    """Give library recipes their calories, so the plan can count dishes to come.
+
+    Estimate from the ingredients and servings of get_recipe. Use it after
+    planning meals, or when the user asks what a planned day adds up to; it logs
+    nothing as eaten. A new number replaces the old one, for future use only. All
+    or nothing: an unknown code changes nothing.
+    """
+    logger.info("set_recipe_calories: %d recipe(s)", len(calories))
+    deps = get_deps()
+    try:
+        set_recipe_calories_use_case(
+            calories, food_log=deps.food_log, recipes=deps.recipes
+        )
+    except RecipeNotFoundError as exc:
+        msg = f"{exc}. Copy a `code` from search_recipes or get_planning_context."
+        raise ValueError(msg) from exc
+    return {"saved": [item.model_dump() for item in calories]}
 
 
 @mcp.tool()
