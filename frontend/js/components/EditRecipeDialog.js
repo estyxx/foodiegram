@@ -4,6 +4,7 @@ import { updateRecipe } from "../api/client.js";
 import { capitalise, displayTitle } from "../lib/format.js";
 import { categoryFieldset, lines } from "../lib/recipeForm.js";
 import { Button } from "./Button.js";
+import { Dialog } from "./Dialog.js";
 import { SelectField, TextArea, TextField } from "./Field.js";
 import { StateMessage } from "./StateMessage.js";
 
@@ -26,26 +27,26 @@ const LANGUAGES = /** @type {const} */ ([
 /**
  * Edit a recipe in place through the widened PATCH (D42): content fields, times,
  * difficulty, Mediterranean categories, content language and the archived flag.
- * Each saved field becomes user-owned, so promote and sync push never overwrite
- * it. A native <dialog> gives focus trapping and Escape-to-close for free.
+ * A saved field becomes user-owned, so promote and sync push never overwrite it.
  * @returns {EditRecipeDialogView}
  */
 export function EditRecipeDialog() {
-  const dialog = document.createElement("dialog");
-  dialog.className = "custom-recipe edit-recipe";
-  dialog.setAttribute("aria-labelledby", "edit-recipe-title");
-
   /** @type {(updated: RecipeDetail | null) => void} */
   let settle = () => {};
   /** @type {RecipeDetail | null} */
   let result = null;
-  dialog.addEventListener("close", () => settle(result));
+  const dialog = Dialog({
+    name: "edit-recipe",
+    onClose: () => settle(result),
+    holdsText: true,
+  });
 
   return {
-    element: dialog,
+    element: dialog.element,
     open(recipe) {
       result = null;
-      dialog.replaceChildren(
+      dialog.setHead({ title: `Edit “${displayTitle(recipe)}”` });
+      dialog.body.replaceChildren(
         buildForm(
           recipe,
           (updated) => {
@@ -55,8 +56,8 @@ export function EditRecipeDialog() {
           () => dialog.close(),
         ),
       );
-      dialog.showModal();
-      const first = dialog.querySelector("input, textarea");
+      dialog.open();
+      const first = dialog.body.querySelector("input, textarea");
       if (first instanceof HTMLElement) {
         first.focus();
       }
@@ -78,11 +79,6 @@ function buildForm(recipe, onDone, onCancel) {
   const form = document.createElement("form");
   form.className = "custom-recipe__form";
   form.noValidate = true;
-
-  const heading = document.createElement("h2");
-  heading.className = "custom-recipe__title";
-  heading.id = "edit-recipe-title";
-  heading.textContent = `Edit “${displayTitle(recipe)}”`;
 
   const title = TextField({ label: "Title", value: recipe.title ?? "" });
   const summary = TextArea({ label: "Summary", value: recipe.summary ?? "" });
@@ -131,7 +127,6 @@ function buildForm(recipe, onDone, onCancel) {
   actions.append(save, cancel);
 
   form.append(
-    heading,
     mark("title", title.element, edited),
     mark("summary", summary.element, edited),
     mark("ingredients", ingredients.element, edited),

@@ -16,3 +16,7 @@
   gap: var(--space-3);
   margin-top: var(--space-3);
 }
+
+.catalogue__dialog {
+  padding: var(--space-5);
+}

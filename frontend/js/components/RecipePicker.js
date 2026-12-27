@@ -1,9 +1,10 @@
 // @ts-check
 
 import { Button } from "./Button.js";
-import { IconButton } from "./IconButton.js";
+import { Dialog } from "./Dialog.js";
 import { ProteinChips } from "./ProteinChip.js";
 import { Switcher } from "./Switcher.js";
+import { el } from "../lib/dom.js";
 import { emptyFilters } from "../lib/filters.js";
 import { displayTitle } from "../lib/format.js";
 import { searchLocally } from "../lib/localFilter.js";
@@ -56,42 +57,15 @@ const MAX_ROWS = 60;
 
 /**
  * The add/change picker: a right-hand drawer on desktop, a bottom sheet on
- * mobile (CSS decides). A native modal <dialog> traps focus and closes on
- * Escape; a click on the backdrop closes it too.
+ * mobile (CSS decides).
  * @param {PickerHandlers} handlers
  * @returns {RecipePickerView}
  */
 export function RecipePicker(handlers) {
-  const dialog = document.createElement("dialog");
-  dialog.className = "picker";
-  dialog.setAttribute("aria-labelledby", "picker-title");
+  const dialog = Dialog({ name: "picker", kind: "drawer", onClose: handlers.onClose });
 
-  const panel = document.createElement("div");
-  panel.className = "picker__panel";
-
-  const head = document.createElement("div");
-  head.className = "picker__head";
-
-  const titleRow = document.createElement("div");
-  titleRow.className = "picker__title-row";
-  const titles = document.createElement("div");
-  titles.className = "picker__titles";
-  const kicker = document.createElement("div");
-  kicker.className = "picker__kicker";
-  const title = document.createElement("h2");
-  title.className = "picker__title";
-  title.id = "picker-title";
-  const current = document.createElement("div");
-  current.className = "picker__current";
-  titles.append(kicker, title, current);
-
-  const close = IconButton({
-    glyph: "×",
-    name: "Close",
-    framed: true,
-    onClick: () => dialog.close(),
-  });
-  titleRow.append(titles, close);
+  const tools = el("div", "picker__tools");
+  const current = el("p", "picker__current");
 
   const search = document.createElement("label");
   search.className = "picker__search";
@@ -127,7 +101,7 @@ export function RecipePicker(handlers) {
   const gapNote = document.createElement("div");
   gapNote.className = "picker__note";
 
-  head.append(titleRow, search, filters.element, gapNote);
+  tools.append(current, search, filters.element, gapNote);
 
   const list = document.createElement("div");
   list.className = "picker__list";
@@ -139,17 +113,7 @@ export function RecipePicker(handlers) {
   const done = Button({ label: "Done", kind: "primary", onClick: () => dialog.close() });
   foot.append(footNote, done);
 
-  panel.append(head, list, foot);
-  dialog.append(panel);
-
-  // Clicks on the ::backdrop land on the dialog itself; the panel fills the
-  // dialog box, so anything inside it has a different target.
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) {
-      dialog.close();
-    }
-  });
-  dialog.addEventListener("close", () => handlers.onClose());
+  dialog.body.append(tools, list, foot);
 
   /** @type {PickerContext | null} */
   let context = null;
@@ -162,8 +126,10 @@ export function RecipePicker(handlers) {
     if (context === null) {
       return;
     }
-    kicker.textContent = context.kicker;
-    title.textContent = context.replacing ? "Change dish" : "Add a dish";
+    dialog.setHead({
+      title: context.replacing ? "Change dish" : "Add a dish",
+      kicker: context.kicker,
+    });
     current.hidden = context.current.length === 0;
     // Each title cut at its first comma or bracket: the dish, not its notes.
     current.textContent = `In this slot: ${context.current
@@ -266,7 +232,7 @@ export function RecipePicker(handlers) {
   }
 
   return {
-    element: dialog,
+    element: dialog.element,
     open(next) {
       context = next;
       filter = next.replacing ? "all" : "gap";
@@ -275,7 +241,7 @@ export function RecipePicker(handlers) {
       input.value = "";
       renderHead();
       renderList();
-      dialog.showModal();
+      dialog.open();
       list.scrollTop = 0;
       input.focus();
     },
@@ -288,13 +254,9 @@ export function RecipePicker(handlers) {
       added += 1;
       renderHead();
     },
-    close() {
-      if (dialog.open) {
-        dialog.close();
-      }
-    },
+    close: dialog.close,
     isOpen() {
-      return dialog.open;
+      return dialog.element.open;
     },
   };
 }

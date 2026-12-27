@@ -3,6 +3,7 @@
 import { displayTitle } from "../lib/format.js";
 import { categoryFieldset, lines } from "../lib/recipeForm.js";
 import { Button } from "./Button.js";
+import { Dialog } from "./Dialog.js";
 import { TextArea, TextField } from "./Field.js";
 import { StateMessage } from "./StateMessage.js";
 
@@ -25,32 +26,34 @@ import { StateMessage } from "./StateMessage.js";
 
 /**
  * "My version of…" (D23 from the web): a modal form prefilled from the base
- * recipe, whose Mediterranean categories the user sets by hand. A native
- * <dialog> gives focus trapping and Escape-to-close for free.
+ * recipe, whose Mediterranean categories the user sets by hand.
  * @returns {CustomRecipeDialogView}
  */
 export function CustomRecipeDialog() {
-  const dialog = document.createElement("dialog");
-  dialog.className = "custom-recipe";
-  dialog.setAttribute("aria-labelledby", "custom-recipe-title");
-
   /** @type {(saved: boolean) => void} */
   let settle = () => {};
   let saved = false;
-  dialog.addEventListener("close", () => settle(saved));
+  const dialog = Dialog({
+    name: "custom-recipe",
+    onClose: () => settle(saved),
+    holdsText: true,
+  });
 
   return {
-    element: dialog,
+    element: dialog.element,
     open(request) {
       saved = false;
-      dialog.replaceChildren(
+      dialog.setHead({
+        title: request.base ? `My version of “${displayTitle(request.base)}”` : "Write my own",
+      });
+      dialog.body.replaceChildren(
         buildForm(request, () => {
           saved = true;
           dialog.close();
         }, () => dialog.close()),
       );
-      dialog.showModal();
-      const first = dialog.querySelector("input");
+      dialog.open();
+      const first = dialog.body.querySelector("input");
       if (first instanceof HTMLElement) {
         first.focus();
       }
@@ -72,11 +75,6 @@ function buildForm(request, onDone, onCancel) {
   const form = document.createElement("form");
   form.className = "custom-recipe__form";
   form.noValidate = true;
-
-  const heading = document.createElement("h2");
-  heading.className = "custom-recipe__title";
-  heading.id = "custom-recipe-title";
-  heading.textContent = base ? `My version of “${displayTitle(base)}”` : "Write my own";
 
   const where = document.createElement("p");
   where.className = "custom-recipe__where";
@@ -105,7 +103,6 @@ function buildForm(request, onDone, onCancel) {
   actions.append(save, cancel);
 
   form.append(
-    heading,
     where,
     title.element,
     ingredients.element,

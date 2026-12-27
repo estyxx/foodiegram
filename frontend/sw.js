@@ -11,6 +11,7 @@ const SHELL = [
   "/css/base.css",
   "/css/ui/button.css",
   "/css/ui/chip.css",
+  "/css/ui/dialog.css",
   "/css/ui/field.css",
   "/css/ui/state-message.css",
   "/css/ui/switcher.css",
