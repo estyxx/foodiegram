@@ -1,0 +1,84 @@
+// @ts-check
+
+import { Button } from "./components/Button.js";
+import { CategoryChip } from "./components/CategoryChip.js";
+import { IconButton } from "./components/IconButton.js";
+import { ProteinChip } from "./components/ProteinChip.js";
+import { StateMessage } from "./components/StateMessage.js";
+import { WeekStepper } from "./components/WeekStepper.js";
+import { CATEGORY_ORDER } from "./lib/categories.js";
+import { el } from "./lib/dom.js";
+
+/** @typedef {import("./components/Button.js").ButtonKind} ButtonKind */
+
+const KINDS = /** @type {ButtonKind[]} */ (["primary", "plain", "quiet", "danger"]);
+const BUSY_MS = 1500;
+
+/** Nothing to do: the catalogue only shows how a component looks. */
+function noop() {}
+
+/**
+ * @param {string} title
+ * @param {...HTMLElement[]} rows
+ * @returns {HTMLElement}
+ */
+function section(title, ...rows) {
+  const box = el("section", "catalogue__section");
+  box.append(el("h2", "", title));
+  for (const items of rows) {
+    const row = el("div", "catalogue__row");
+    row.append(...items);
+    box.append(row);
+  }
+  return box;
+}
+
+/**
+ * @param {ButtonKind} kind
+ * @returns {HTMLButtonElement}
+ */
+function disabledButton(kind) {
+  const button = Button({ label: `${kind}, off`, kind });
+  button.disabled = true;
+  return button;
+}
+
+const stepper = WeekStepper({ onPrevious: noop, onNext: noop });
+stepper.setRange("21 dic – 27 dic");
+
+document
+  .getElementById("catalogue")
+  ?.append(
+    section(
+      "Button",
+      KINDS.map((kind) => Button({ label: kind, kind })),
+      KINDS.map(disabledButton),
+      [
+        Button({
+          label: "Busy while it works",
+          onClick: () => new Promise((done) => window.setTimeout(done, BUSY_MS)),
+        }),
+      ],
+    ),
+    section("IconButton", [
+      IconButton({ glyph: "×", name: "Close", onClick: noop }),
+      IconButton({ glyph: "×", name: "Close", onClick: noop, framed: true }),
+    ]),
+    section(
+      "CategoryChip",
+      CATEGORY_ORDER.map((key) => CategoryChip(key)),
+      CATEGORY_ORDER.map((key) => CategoryChip(key, { small: true })),
+    ),
+    section("ProteinChip", [
+      ProteinChip({ category: "fish", servings: 1 }),
+      ProteinChip({ category: "legumes", servings: 0.5 }),
+      ProteinChip({ category: "eggs", servings: 2 }),
+    ]),
+    section("WeekStepper", [stepper.element]),
+    section(
+      "StateMessage",
+      [StateMessage("Loading your week…")],
+      [StateMessage("Couldn't save that. Try again.", "error")],
+      [StateMessage("A protein filter also hides recipes with none recorded.", "note")],
+    ),
+  );

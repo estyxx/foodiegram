@@ -10,11 +10,14 @@ import {
   updateMeal,
 } from "../api/client.js";
 import { BalanceBar, BalanceStrip } from "../components/Balance.js";
+import { Button } from "../components/Button.js";
 import { CustomRecipeDialog } from "../components/CustomRecipeDialog.js";
 import { DayView } from "../components/DayView.js";
 import { MoveDialog } from "../components/MoveDialog.js";
 import { RecipePicker } from "../components/RecipePicker.js";
+import { StateMessage } from "../components/StateMessage.js";
 import { DRAG_TYPE, SLOT_LABEL, WeekBoard } from "../components/WeekBoard.js";
+import { WeekStepper } from "../components/WeekStepper.js";
 import {
   displayTitle,
   formatDayMonth,
@@ -117,26 +120,21 @@ export async function renderPlan(container) {
   const controls = document.createElement("div");
   controls.className = "plan__controls";
 
-  const stepper = document.createElement("div");
-  stepper.className = "week-stepper";
-  stepper.setAttribute("role", "group");
-  stepper.setAttribute("aria-label", "Week");
-  const range = document.createElement("span");
-  range.className = "week-stepper__range";
-  range.setAttribute("aria-live", "polite");
-  stepper.append(
-    stepButton("‹", "Previous week", () => void changeWeek(-WEEK_STEP_DAYS)),
-    range,
-    stepButton("›", "Next week", () => void changeWeek(WEEK_STEP_DAYS)),
-  );
+  const stepper = WeekStepper({
+    onPrevious: () => void changeWeek(-WEEK_STEP_DAYS),
+    onNext: () => void changeWeek(WEEK_STEP_DAYS),
+  });
+  stepper.previous.dataset.focusKey = "week-prev";
+  stepper.next.dataset.focusKey = "week-next";
+  flipWeekOnDragHover(stepper.previous, -WEEK_STEP_DAYS);
+  flipWeekOnDragHover(stepper.next, WEEK_STEP_DAYS);
 
-  const thisWeek = document.createElement("button");
-  thisWeek.type = "button";
-  thisWeek.className = "plan__this-week";
-  thisWeek.textContent = "This week";
-  thisWeek.addEventListener("click", () => {
-    pendingFocus = "week-next";
-    void goToWeek(mondayOf(new Date()));
+  const thisWeek = Button({
+    label: "This week",
+    onClick: () => {
+      pendingFocus = "week-next";
+      void goToWeek(mondayOf(new Date()));
+    },
   });
 
   const weekendSwitch = document.createElement("button");
@@ -157,25 +155,21 @@ export async function renderPlan(container) {
     renderAll();
   });
 
-  const shopLink = document.createElement("button");
-  shopLink.type = "button";
-  shopLink.className = "plan__shop-link";
-  shopLink.textContent = "Shopping list";
-  shopLink.addEventListener("click", () => {
-    window.location.hash = `#shop/${weekStart}`;
+  const shopLink = Button({
+    label: "Shopping list",
+    onClick: () => {
+      window.location.hash = `#shop/${weekStart}`;
+    },
   });
 
-  controls.append(stepper, thisWeek, shopLink, weekendSwitch);
+  controls.append(stepper.element, thisWeek, shopLink, weekendSwitch);
   toolbar.append(title, controls);
 
-  const errorMsg = document.createElement("p");
-  errorMsg.className = "state-msg state-msg--error";
+  const errorMsg = StateMessage("", "error");
   errorMsg.setAttribute("role", "alert");
   errorMsg.hidden = true;
 
-  const loading = document.createElement("p");
-  loading.className = "state-msg";
-  loading.textContent = "Loading your week…";
+  const loading = StateMessage("Loading your week…");
 
   const strip = BalanceStrip();
   const bar = BalanceBar(() => {
@@ -404,7 +398,7 @@ export async function renderPlan(container) {
     dayView.element.hidden = !ready || isDesktop;
 
     const days = shownDays();
-    range.textContent = formatWeekRange(weekStart, days[days.length - 1].iso);
+    stepper.setRange(formatWeekRange(weekStart, days[days.length - 1].iso));
     thisWeek.hidden = weekStart === mondayOf(new Date());
     renderWeekendSwitch();
 
@@ -783,13 +777,13 @@ export async function renderPlan(container) {
       window.clearTimeout(timer);
       window.clearInterval(timer);
       timer = 0;
-      button.classList.remove("week-stepper__btn--armed");
+      button.classList.remove("icon-btn--armed");
     };
     button.addEventListener("dragenter", (event) => {
       if (!event.dataTransfer?.types.includes(DRAG_TYPE) || timer !== 0) {
         return;
       }
-      button.classList.add("week-stepper__btn--armed");
+      button.classList.add("icon-btn--armed");
       timer = window.setTimeout(() => {
         void changeWeek(deltaDays);
         timer = window.setInterval(() => void changeWeek(deltaDays), WEEK_FLIP_REPEAT_MS);
@@ -832,24 +826,6 @@ export async function renderPlan(container) {
       error = "Couldn't remove that meal — try again.";
     }
     renderAll();
-  }
-
-  /**
-   * @param {string} glyph
-   * @param {string} label
-   * @param {() => void} onClick
-   * @returns {HTMLButtonElement}
-   */
-  function stepButton(glyph, label, onClick) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "week-stepper__btn";
-    button.textContent = glyph;
-    button.dataset.focusKey = label === "Previous week" ? "week-prev" : "week-next";
-    button.setAttribute("aria-label", label);
-    button.addEventListener("click", onClick);
-    flipWeekOnDragHover(button, label === "Previous week" ? -WEEK_STEP_DAYS : WEEK_STEP_DAYS);
-    return button;
   }
 
   await goToWeek(weekStart);

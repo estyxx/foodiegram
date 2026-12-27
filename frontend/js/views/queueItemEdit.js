@@ -1,36 +1,12 @@
 // @ts-check
 
 import { pasteCaption, reextractQueued } from "../api/client.js";
+import { Button } from "../components/Button.js";
+import { el } from "../lib/dom.js";
 
 /** @typedef {import("../api/client.js").PendingLink} PendingLink */
 
 const SNIPPET_CHARS = 160;
-
-/**
- * @param {string} tag
- * @param {string} className
- * @param {string} [text]
- * @returns {HTMLElement}
- */
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) {
-    node.textContent = text;
-  }
-  return node;
-}
-
-/**
- * @param {string} label
- * @param {string} className
- * @returns {HTMLButtonElement}
- */
-function button(label, className) {
-  const btn = /** @type {HTMLButtonElement} */ (el("button", className, label));
-  btn.type = "button";
-  return btn;
-}
 
 /**
  * The body of a link that has a caption: a snippet, a link to the recipe once
@@ -52,20 +28,22 @@ export function captionedBody(link, reload) {
 
   const row = el("div", "queue__caption-actions");
   if (link.status === "imported") {
-    const recipe = /** @type {HTMLAnchorElement} */ (el("a", "queue__open", "Open recipe"));
+    const recipe = el("a", "queue__open", "Open recipe");
     recipe.href = `#recipe/${encodeURIComponent(link.code)}`;
     row.append(recipe);
   }
   // A link inside a running batch waits for the batch, so it is not editable.
   if (link.status !== "extracting") {
-    const edit = button("Edit text", "queue__find");
+    const edit = Button({
+      label: "Edit text",
+      onClick: () => {
+        edit.setAttribute("aria-expanded", "true");
+        row.hidden = true;
+        body.append(editor(link, reload));
+      },
+    });
     edit.setAttribute("aria-expanded", "false");
     row.append(edit);
-    edit.addEventListener("click", () => {
-      edit.setAttribute("aria-expanded", "true");
-      row.hidden = true;
-      body.append(editor(link, reload));
-    });
   }
   body.append(row);
   return body;
@@ -78,7 +56,7 @@ export function captionedBody(link, reload) {
  */
 function editor(link, reload) {
   const form = el("form", "queue__caption-form");
-  const area = /** @type {HTMLTextAreaElement} */ (el("textarea", "queue__caption-input"));
+  const area = el("textarea", "queue__caption-input");
   area.rows = 6;
   area.value = link.caption ?? "";
   area.setAttribute("aria-label", `Text to extract ${link.code} from`);
@@ -90,16 +68,6 @@ function editor(link, reload) {
   const status = el("p", "queue__hint");
   status.setAttribute("role", "status");
 
-  const extract = button(
-    link.status === "imported" ? "Re-extract now" : "Extract now",
-    "queue__save",
-  );
-  const save = button("Save only", "queue__find");
-  const cancel = button("Cancel", "queue__find");
-  const actions = el("div", "queue__caption-actions");
-  actions.append(extract, save, cancel);
-  form.append(hint, area, actions, status);
-
   /** @param {boolean} busy */
   const setBusy = (busy) => {
     for (const control of [extract, save, cancel]) {
@@ -108,29 +76,39 @@ function editor(link, reload) {
     area.readOnly = busy;
   };
 
-  extract.addEventListener("click", () => {
-    const text = area.value.trim();
-    if (text === "") {
-      status.textContent = "Write something to extract from first.";
-      return;
-    }
-    setBusy(true);
-    status.textContent = "Extracting… this takes a few seconds.";
-    reextractQueued(link.code, text)
-      .then(() => reload(`Extracted ${link.code}. Open the recipe to check it.`))
-      .catch(() => {
-        setBusy(false);
-        status.textContent = "The extraction did not come back. Try again in a moment.";
-      });
+  const extract = Button({
+    label: link.status === "imported" ? "Re-extract now" : "Extract now",
+    kind: "primary",
+    onClick: () => {
+      const text = area.value.trim();
+      if (text === "") {
+        status.textContent = "Write something to extract from first.";
+        return;
+      }
+      setBusy(true);
+      status.textContent = "Extracting… this takes a few seconds.";
+      return reextractQueued(link.code, text)
+        .then(() => reload(`Extracted ${link.code}. Open the recipe to check it.`))
+        .catch(() => {
+          setBusy(false);
+          status.textContent = "The extraction did not come back. Try again in a moment.";
+        });
+    },
   });
-  save.addEventListener("click", () => {
-    const text = area.value.trim();
-    if (text === "") {
-      return;
-    }
-    setBusy(true);
-    void pasteCaption(link.code, text).then(() => reload("Saved."));
+  const save = Button({
+    label: "Save only",
+    onClick: () => {
+      const text = area.value.trim();
+      if (text === "") {
+        return;
+      }
+      setBusy(true);
+      return pasteCaption(link.code, text).then(() => reload("Saved."));
+    },
   });
-  cancel.addEventListener("click", () => reload());
+  const cancel = Button({ label: "Cancel", kind: "quiet", onClick: () => reload() });
+  const actions = el("div", "queue__caption-actions");
+  actions.append(extract, save, cancel);
+  form.append(hint, area, actions, status);
   return form;
 }

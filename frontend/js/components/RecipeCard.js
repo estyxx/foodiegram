@@ -2,6 +2,8 @@
 
 import { CATEGORY } from "../lib/categories.js";
 import { capitalise, displayTitle, hasValue, humanise } from "../lib/format.js";
+import { CategoryChip } from "./CategoryChip.js";
+import { Dot, categoryColors } from "./Dot.js";
 
 /** @typedef {import("../api/client.js").RecipeSummary} RecipeSummary */
 /** @typedef {import("../lib/categories.js").CategoryTokens} CategoryTokens */
@@ -22,7 +24,7 @@ const PLANT_TAGS = new Set(["vegan", "vegetarian", "plant_based", "plant-based"]
  * @returns {HTMLElement}
  */
 export function RecipeCard(recipe, handlers) {
-  const primary = CATEGORY[recipe.mediterranean_categories[0]] ?? null;
+  const primary = CATEGORY[recipe.mediterranean_categories[0]];
   const photoOnly = isPhotoOnly(recipe);
 
   const card = document.createElement("article");
@@ -39,7 +41,7 @@ export function RecipeCard(recipe, handlers) {
 
 /**
  * @param {RecipeSummary} recipe
- * @param {CategoryTokens | null} primary
+ * @param {CategoryTokens | undefined} primary
  * @param {(recipe: RecipeSummary) => void} onToggleFavourite
  * @returns {HTMLElement}
  */
@@ -131,7 +133,7 @@ function buildPhotoIcon() {
 /**
  * Overlaid dish chip: category dot + the dish type, or null when unknown.
  * @param {RecipeSummary} recipe
- * @param {CategoryTokens | null} primary
+ * @param {CategoryTokens | undefined} primary
  * @returns {HTMLElement | null}
  */
 function buildCollection(recipe, primary) {
@@ -142,15 +144,12 @@ function buildCollection(recipe, primary) {
 
   const chip = document.createElement("span");
   chip.className = "recipe-card__collection";
-  applyChipColors(chip, primary);
-
-  const dot = document.createElement("span");
-  dot.className = "recipe-card__collection-dot";
+  categoryColors(chip, primary);
 
   const text = document.createElement("span");
   text.textContent = label;
 
-  chip.append(dot, text);
+  chip.append(Dot(), text);
   return chip;
 }
 
@@ -287,26 +286,11 @@ function buildStatusTag(label) {
  */
 function buildTracks(recipe) {
   const wrap = document.createElement("div");
-  wrap.className = "recipe-card__tracks";
+  wrap.className = "chip-row";
   for (const key of recipe.mediterranean_categories) {
-    const tokens = CATEGORY[key];
-    if (!tokens) {
-      continue;
+    if (CATEGORY[key]) {
+      wrap.append(CategoryChip(key, { small: true }));
     }
-    const chip = document.createElement("span");
-    chip.className = "recipe-card__track";
-    applyChipColors(chip, tokens);
-
-    const dot = document.createElement("span");
-    dot.className = tokens.ring
-      ? "recipe-card__track-dot recipe-card__track-dot--ring"
-      : "recipe-card__track-dot";
-
-    const text = document.createElement("span");
-    text.textContent = tokens.label;
-
-    chip.append(dot, text);
-    wrap.append(chip);
   }
   return wrap;
 }
@@ -337,22 +321,6 @@ function buildMeta(recipe) {
 }
 
 /* ---- Derivations -------------------------------------------------------- */
-
-/**
- * @param {HTMLElement} el
- * @param {CategoryTokens | null} tokens
- */
-function applyChipColors(el, tokens) {
-  el.style.setProperty(
-    "--chip-bg",
-    tokens ? `var(${tokens.bg})` : "var(--surface-tint)",
-  );
-  el.style.setProperty(
-    "--chip-fg",
-    tokens ? `var(${tokens.fg})` : "var(--ink-muted)",
-  );
-  el.style.setProperty("--dot", tokens ? `var(${tokens.dot})` : "var(--ink-faint)");
-}
 
 /**
  * Return the dish label for the card badge, or null to show no badge.

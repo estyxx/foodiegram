@@ -10,6 +10,7 @@ import { CategoryChip } from "../components/CategoryChip.js";
 import { EditRecipeDialog } from "../components/EditRecipeDialog.js";
 import { IngredientsCard } from "../components/IngredientsCard.js";
 import { RecipeActions } from "../components/RecipeActions.js";
+import { StateMessage } from "../components/StateMessage.js";
 
 /** @typedef {import("../api/client.js").RecipeDetail} RecipeDetail */
 /** @typedef {import("../lib/recipeDisplay.js").IngredientLayout} IngredientLayout */
@@ -47,10 +48,8 @@ export async function renderDetail(container, code, { returnTo, visitor = false 
   const index = peekRecipeIndex();
   const cover = index ? indexedRecipe(index, code) : undefined;
   if (cover) {
-    const loading = document.createElement("p");
-    loading.className = "state-msg";
+    const loading = StateMessage("Loading the recipe…");
     loading.setAttribute("role", "status");
-    loading.textContent = "Loading the recipe…";
     container.replaceChildren(
       page(...ownerOnly(visitor, buildBack(returnTo)), buildHeader(cover, null), loading),
     );

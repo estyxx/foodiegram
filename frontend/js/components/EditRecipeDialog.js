@@ -3,6 +3,8 @@
 import { updateRecipe } from "../api/client.js";
 import { displayTitle } from "../lib/format.js";
 import { categoryFieldset, lines, textField } from "../lib/recipeForm.js";
+import { Button } from "./Button.js";
+import { StateMessage } from "./StateMessage.js";
 
 /** @typedef {import("../api/client.js").RecipeDetail} RecipeDetail */
 /** @typedef {import("../api/client.js").MedCategory} MedCategory */
@@ -106,21 +108,12 @@ function buildForm(recipe, onDone, onCancel) {
   const categories = categoryFieldset(recipe.mediterranean_categories);
   const archived = checkboxField("Archived (hidden from Browse)", recipe.archived);
 
-  const error = document.createElement("p");
-  error.className = "state-msg state-msg--error custom-recipe__error";
+  const error = StateMessage("", "error");
   error.setAttribute("role", "alert");
   error.hidden = true;
 
-  const save = document.createElement("button");
-  save.type = "submit";
-  save.className = "btn btn--primary";
-  save.textContent = "Save";
-
-  const cancel = document.createElement("button");
-  cancel.type = "button";
-  cancel.className = "btn-ghost";
-  cancel.textContent = "Cancel";
-  cancel.addEventListener("click", onCancel);
+  const save = Button({ label: "Save", kind: "primary", type: "submit" });
+  const cancel = Button({ label: "Cancel", kind: "quiet", onClick: onCancel });
 
   const actions = document.createElement("div");
   actions.className = "custom-recipe__actions";

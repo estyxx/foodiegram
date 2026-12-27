@@ -1,0 +1,17 @@
+/* Loading, empty and error lines: js/components/StateMessage.js. */
+.state-msg {
+  padding: var(--space-10) var(--space-4);
+  text-align: center;
+  color: var(--ink-muted);
+}
+
+.state-msg--error {
+  color: var(--state-over);
+}
+
+.state-msg--note {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding-top: 0;
+  font-size: var(--text-sm);
+}

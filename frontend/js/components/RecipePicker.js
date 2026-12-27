@@ -1,5 +1,7 @@
 // @ts-check
 
+import { Button } from "./Button.js";
+import { IconButton } from "./IconButton.js";
 import { ProteinChips } from "./ProteinChip.js";
 import { emptyFilters } from "../lib/filters.js";
 import { displayTitle } from "../lib/format.js";
@@ -82,12 +84,12 @@ export function RecipePicker(handlers) {
   current.className = "picker__current";
   titles.append(kicker, title, current);
 
-  const close = document.createElement("button");
-  close.type = "button";
-  close.className = "picker__close";
-  close.textContent = "×";
-  close.setAttribute("aria-label", "Close");
-  close.addEventListener("click", () => dialog.close());
+  const close = IconButton({
+    glyph: "×",
+    name: "Close",
+    framed: true,
+    onClick: () => dialog.close(),
+  });
   titleRow.append(titles, close);
 
   const search = document.createElement("label");
@@ -126,11 +128,7 @@ export function RecipePicker(handlers) {
   foot.className = "picker__foot";
   const footNote = document.createElement("span");
   footNote.className = "picker__foot-note";
-  const done = document.createElement("button");
-  done.type = "button";
-  done.className = "picker__done";
-  done.textContent = "Done";
-  done.addEventListener("click", () => dialog.close());
+  const done = Button({ label: "Done", kind: "primary", onClick: () => dialog.close() });
   foot.append(footNote, done);
 
   panel.append(head, list, foot);

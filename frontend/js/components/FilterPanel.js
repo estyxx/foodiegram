@@ -2,6 +2,8 @@
 
 import { SELECTS, TIERS } from "../lib/facets.js";
 import { capitalise, humanise } from "../lib/format.js";
+import { Button } from "./Button.js";
+import { Dot } from "./Dot.js";
 
 /** @typedef {import("../lib/filters.js").BrowseFilters} BrowseFilters */
 /** @typedef {import("../lib/filters.js").SelectKey} SelectKey */
@@ -62,16 +64,9 @@ export function FilterPanel(handlers) {
   body.className = "filters-panel__body";
   body.append(group, refine);
 
-  const clear = document.createElement("button");
-  clear.type = "button";
-  clear.className = "btn-ghost";
-  clear.textContent = "Clear all";
-  clear.addEventListener("click", handlers.onClear);
-
-  const apply = document.createElement("button");
-  apply.type = "button";
-  apply.className = "btn-primary";
-  apply.addEventListener("click", handlers.onApply);
+  const clear = Button({ label: "Clear all", kind: "quiet", onClick: handlers.onClear });
+  const apply = Button({ label: "", kind: "primary", onClick: handlers.onApply });
+  apply.classList.add("filters-panel__apply");
 
   const footer = document.createElement("div");
   footer.className = "filters-panel__footer";
@@ -148,15 +143,12 @@ function buildPill(pill, onToggle) {
   button.className = "protein-pill";
   button.setAttribute("aria-pressed", "false");
 
-  const dot = document.createElement("span");
-  dot.className = pill.ring ? "protein-pill__dot protein-pill__dot--ring" : "protein-pill__dot";
-  dot.style.setProperty("--dot", `var(${pill.color})`);
-  dot.setAttribute("aria-hidden", "true");
+  button.style.setProperty("--dot", `var(${pill.color})`);
 
   const text = document.createElement("span");
   text.textContent = pill.label;
 
-  button.append(dot, text);
+  button.append(Dot({ ring: pill.ring }), text);
   button.addEventListener("click", () => onToggle(pill.value));
   return button;
 }

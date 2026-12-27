@@ -1,9 +1,11 @@
 // @ts-check
 
 import { searchRecipesSemantic } from "../api/client.js";
+import { Button } from "../components/Button.js";
 import { FilterPanel, FiltersToggle } from "../components/FilterPanel.js";
 import { RecipeCard } from "../components/RecipeCard.js";
 import { SearchBar } from "../components/SearchBar.js";
+import { StateMessage } from "../components/StateMessage.js";
 import { loadBrowseState, saveBrowseState } from "../lib/browseState.js";
 import { SEGMENTS, segmentCount, segmentHint } from "../lib/facets.js";
 import { searchLocally } from "../lib/localFilter.js";
@@ -132,10 +134,7 @@ export async function renderBrowse(container, options) {
 
   const loadMore = document.createElement("div");
   loadMore.className = "load-more";
-  const loadMoreButton = document.createElement("button");
-  loadMoreButton.type = "button";
-  loadMoreButton.className = "load-more__btn";
-  loadMoreButton.addEventListener("click", renderMore);
+  const loadMoreButton = Button({ label: "", onClick: renderMore });
   loadMore.append(loadMoreButton);
 
   container.append(buildHero(favourites), commandBar, resultsBar, grid, loadMore);
@@ -282,20 +281,20 @@ export async function renderBrowse(container, options) {
     rendered = 0;
 
     if (mode === "ai" && searchError !== "") {
-      grid.append(buildAiStateMessage(searchError, "state-msg--error"));
+      grid.append(StateMessage(searchError, "error"));
       updateCount();
       loadMore.hidden = true;
       return;
     }
     if (mode === "ai" && searching) {
-      grid.append(buildAiStateMessage("Searching by meaning…"));
+      grid.append(StateMessage("Searching by meaning…"));
       updateCount();
       loadMore.hidden = true;
       return;
     }
     if (mode === "ai" && filters.query.trim() === "") {
       grid.append(
-        buildAiStateMessage(
+        StateMessage(
           "Describe what you’re after — e.g. “something sweet for " +
             "breakfast with protein”.",
         ),
@@ -399,11 +398,11 @@ export async function renderBrowse(container, options) {
  * @returns {HTMLElement[]}
  */
 function buildEmptyState(filters, counts, onRelax) {
-  const message = document.createElement("p");
-  message.className = "state-msg";
-  message.textContent = isNarrowed(filters)
-    ? "No recipes match these filters."
-    : "Nothing saved here yet.";
+  const message = StateMessage(
+    isNarrowed(filters)
+      ? "No recipes match these filters."
+      : "Nothing saved here yet.",
+  );
 
   /** @type {HTMLElement[]} */
   const parts = [message];
@@ -412,11 +411,12 @@ function buildEmptyState(filters, counts, onRelax) {
     // A protein pill also hides every recipe with no protein recorded, which
     // is a quarter of the complete ones. Say so rather than let it read as
     // "you have none of these".
-    const note = document.createElement("p");
-    note.className = "state-msg state-msg--note";
-    note.textContent =
-      "A protein filter also hides every recipe with no protein recorded yet.";
-    parts.push(note);
+    parts.push(
+      StateMessage(
+        "A protein filter also hides every recipe with no protein recorded yet.",
+        "note",
+      ),
+    );
   }
 
   const ways = relaxations(filters, counts);
@@ -424,19 +424,6 @@ function buildEmptyState(filters, counts, onRelax) {
     parts.push(buildRelaxations(ways, onRelax));
   }
   return parts;
-}
-
-/**
- * A single-line status for AI search: searching, no query yet, or a failure.
- * @param {string} text
- * @param {string} [extraClass]
- * @returns {HTMLElement}
- */
-function buildAiStateMessage(text, extraClass) {
-  const message = document.createElement("p");
-  message.className = extraClass ? `state-msg ${extraClass}` : "state-msg";
-  message.textContent = text;
-  return message;
 }
 
 /**
@@ -448,12 +435,7 @@ function buildRelaxations(ways, onRelax) {
   const wrap = document.createElement("div");
   wrap.className = "state-actions";
   for (const way of ways) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "state-action";
-    button.textContent = way.label;
-    button.addEventListener("click", () => onRelax(way.filters));
-    wrap.append(button);
+    wrap.append(Button({ label: way.label, onClick: () => onRelax(way.filters) }));
   }
   return wrap;
 }

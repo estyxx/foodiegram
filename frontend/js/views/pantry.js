@@ -8,6 +8,10 @@ import {
   guessPantryItem,
   updatePantryItem,
 } from "../api/client.js";
+import { Button } from "../components/Button.js";
+import { IconButton } from "../components/IconButton.js";
+import { StateMessage } from "../components/StateMessage.js";
+import { el } from "../lib/dom.js";
 import {
   FOOD_GROUPS,
   LOCATIONS,
@@ -125,23 +129,6 @@ const QUICK_DATES = /** @type {const} */ ([
 ]);
 
 /**
- * @param {string} tag
- * @param {string} className
- * @param {string} [text]
- * @returns {HTMLElement}
- */
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) {
-    node.className = className;
-  }
-  if (text !== undefined) {
-    node.textContent = text;
-  }
-  return node;
-}
-
-/**
  * A down chevron, decorative.
  * @returns {SVGElement}
  */
@@ -254,7 +241,7 @@ export async function renderPantry(container) {
     state.viewingId = settings.current_kitchen_id;
     state.items = await getPantry(state.viewingId);
   } catch {
-    container.replaceChildren(stateMsg("Could not load the pantry."));
+    container.replaceChildren(StateMessage("Could not load the pantry."));
     return;
   }
 
@@ -761,11 +748,11 @@ export async function renderPantry(container) {
 
     const head = el("div", "pantry__editor-head");
     head.append(el("span", "pantry__eyebrow", "Editing"));
-    const close = el("button", "pantry__icon-btn");
-    close.setAttribute("type", "button");
-    close.setAttribute("aria-label", "Close without saving");
-    close.textContent = "×";
-    close.addEventListener("click", closeEditor);
+    const close = IconButton({
+      glyph: "×",
+      name: "Close without saving",
+      onClick: closeEditor,
+    });
     head.append(close);
     form.append(head);
 
@@ -844,14 +831,14 @@ export async function renderPantry(container) {
     form.append(lowLabel);
 
     const actions = el("div", "pantry__editor-actions");
-    const remove = el("button", "pantry__remove", "Remove");
-    remove.setAttribute("type", "button");
-    remove.addEventListener("click", () => removeItem(item));
-    const cancel = el("button", "pantry__cancel", "Cancel");
-    cancel.setAttribute("type", "button");
-    cancel.addEventListener("click", closeEditor);
-    const save = el("button", "pantry__save", "Save");
-    save.setAttribute("type", "submit");
+    const remove = Button({
+      label: "Remove",
+      kind: "danger",
+      onClick: () => removeItem(item),
+    });
+    const cancel = Button({ label: "Cancel", onClick: closeEditor });
+    cancel.classList.add("pantry__cancel");
+    const save = Button({ label: "Save", kind: "primary", type: "submit" });
     actions.append(remove, cancel, save);
     form.append(actions);
 
@@ -883,8 +870,11 @@ export async function renderPantry(container) {
       details.append(el("div", "pantry__eyebrow", "Add an item"));
     }
 
-    const submit = el("button", "pantry__save", variant === "desktop" ? "" : "Add");
-    submit.setAttribute("type", "submit");
+    const submit = Button({
+      label: variant === "desktop" ? "" : "Add",
+      kind: "primary",
+      type: "submit",
+    });
     const seg = segmentedLocation("Where", draft.location, (value) => {
       draft.location = value;
       draft.placeChosen = true;
@@ -953,7 +943,6 @@ export async function renderPantry(container) {
         draft.name = nameField.input.value;
         guessFrom(draft.name);
       });
-      submit.classList.add("pantry__save--block");
       submit.textContent = `Add to ${locationLabel(draft.location)}`;
       details.append(nameField.field, group.field, seg, row, submit);
       form.append(details);
@@ -1257,12 +1246,4 @@ export async function renderPantry(container) {
   }
 
   paint();
-}
-
-/**
- * @param {string} message
- * @returns {HTMLElement}
- */
-function stateMsg(message) {
-  return el("p", "state-msg", message);
 }
