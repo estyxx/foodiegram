@@ -3,6 +3,7 @@
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
 import { ProteinChips } from "./ProteinChip.js";
+import { Switcher } from "./Switcher.js";
 import { emptyFilters } from "../lib/filters.js";
 import { displayTitle } from "../lib/format.js";
 import { searchLocally } from "../lib/localFilter.js";
@@ -13,11 +14,11 @@ import { searchLocally } from "../lib/localFilter.js";
 
 /** @typedef {"gap" | "all" | "ig"} PickerFilter */
 
-/** @type {[PickerFilter, string][]} */
+/** @type {{ value: PickerFilter, label: string }[]} */
 const FILTERS = [
-  ["gap", "Fills a gap"],
-  ["all", "All"],
-  ["ig", "From Instagram"],
+  { value: "gap", label: "Fills a gap" },
+  { value: "all", label: "All" },
+  { value: "ig", label: "From Instagram" },
 ];
 
 // Enough to scroll through; typing narrows the rest.
@@ -111,15 +112,22 @@ export function RecipePicker(handlers) {
   });
   search.append(glass, searchLabel, input);
 
-  const filters = document.createElement("div");
-  filters.className = "picker__filters";
-  filters.setAttribute("role", "tablist");
-  filters.setAttribute("aria-label", "Filter");
+  const filters = Switcher({
+    label: "Filter",
+    options: FILTERS,
+    value: "gap",
+    onChange: (value) => {
+      filter = /** @type {PickerFilter} */ (value);
+      renderHead();
+      renderList();
+    },
+    hideLabel: true,
+  });
 
   const gapNote = document.createElement("div");
   gapNote.className = "picker__note";
 
-  head.append(titleRow, search, filters, gapNote);
+  head.append(titleRow, search, filters.element, gapNote);
 
   const list = document.createElement("div");
   list.className = "picker__list";
@@ -162,22 +170,7 @@ export function RecipePicker(handlers) {
       .map((name) => name.split(/[,(]/)[0].trim())
       .join(" + ")}`;
 
-    filters.replaceChildren(
-      ...FILTERS.map(([key, label]) => {
-        const tab = document.createElement("button");
-        tab.type = "button";
-        tab.className = "picker__filter";
-        tab.setAttribute("role", "tab");
-        tab.setAttribute("aria-selected", String(filter === key));
-        tab.textContent = label;
-        tab.addEventListener("click", () => {
-          filter = key;
-          renderHead();
-          renderList();
-        });
-        return tab;
-      }),
-    );
+    filters.select(filter);
 
     const gaps = gapCategories(context.balance);
     gapNote.hidden = filter !== "gap";

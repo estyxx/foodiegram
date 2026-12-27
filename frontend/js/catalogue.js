@@ -6,9 +6,11 @@ import { SelectField, TextArea, TextField } from "./components/Field.js";
 import { IconButton } from "./components/IconButton.js";
 import { ProteinChip } from "./components/ProteinChip.js";
 import { StateMessage } from "./components/StateMessage.js";
+import { Switcher } from "./components/Switcher.js";
 import { WeekStepper } from "./components/WeekStepper.js";
 import { CATEGORY_ORDER } from "./lib/categories.js";
 import { el } from "./lib/dom.js";
+import { LOCATIONS } from "./lib/pantryModel.js";
 
 /** @typedef {import("./components/Button.js").ButtonKind} ButtonKind */
 
@@ -86,6 +88,14 @@ document
         ],
       }).element,
       TextArea({ label: "Method", value: "Lessa i ceci.", rows: 2 }).element,
+    ]),
+    section("Switcher", [
+      Switcher({
+        label: "Where",
+        options: LOCATIONS.map(([value, label]) => ({ value, label })),
+        value: "fridge",
+        onChange: noop,
+      }).element,
     ]),
     section("WeekStepper", [stepper.element]),
     section(

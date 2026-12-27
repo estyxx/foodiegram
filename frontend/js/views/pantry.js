@@ -12,6 +12,7 @@ import { Button } from "../components/Button.js";
 import { SelectField, TextField } from "../components/Field.js";
 import { IconButton } from "../components/IconButton.js";
 import { StateMessage } from "../components/StateMessage.js";
+import { Switcher } from "../components/Switcher.js";
 import { el } from "../lib/dom.js";
 import {
   FOOD_GROUPS,
@@ -39,6 +40,7 @@ import {
 const TOAST_MS = 7000;
 /** How the shelves are grouped, remembered per device. */
 const GROUP_BY_KEY = "dispensa.pantry.groupBy";
+const PLACES = LOCATIONS.map(([value, label]) => ({ value, label }));
 /** Wait this long after typing stops before asking the server to guess. */
 const GUESS_DELAY_MS = 250;
 
@@ -132,36 +134,6 @@ function chevron() {
   path.setAttribute("d", "M3.5 5.5L7 9l3.5-3.5");
   svg.append(path);
   return svg;
-}
-
-/**
- * A four-way segmented location picker. Returns the fieldset plus a getter.
- * @param {string} legend
- * @param {string} current
- * @param {(value: string) => void} onPick
- * @returns {HTMLFieldSetElement}
- */
-function segmentedLocation(legend, current, onPick) {
-  const fieldset = document.createElement("fieldset");
-  fieldset.className = "pantry__seg-set";
-  const caption = el("legend", "pantry__field-label", legend);
-  const group = el("div", "pantry__seg");
-  const name = `loc-${Math.random().toString(36).slice(2, 8)}`;
-  for (const [value, label] of LOCATIONS) {
-    const option = document.createElement("label");
-    option.className = "pantry__seg-btn";
-    const radio = document.createElement("input");
-    radio.type = "radio";
-    radio.name = name;
-    radio.value = value;
-    radio.checked = value === current;
-    radio.className = "pantry__seg-radio";
-    radio.addEventListener("change", () => onPick(value));
-    option.append(radio, document.createTextNode(label));
-    group.append(option);
-  }
-  fieldset.append(caption, group);
-  return fieldset;
 }
 
 /**
@@ -753,12 +725,17 @@ export async function renderPantry(container) {
       }
       save.textContent = draft.location !== item.location ? "Save & move" : "Save";
     };
-    const seg = segmentedLocation("Where it lives", draft.location, (value) => {
-      draft.location = value;
-      refreshMovedNote();
+    const seg = Switcher({
+      label: "Where it lives",
+      options: PLACES,
+      value: draft.location,
+      onChange: (value) => {
+        draft.location = value;
+        refreshMovedNote();
+      },
     });
-    seg.append(movedNote);
-    form.append(seg);
+    seg.element.append(movedNote);
+    form.append(seg.element);
 
     const expires = TextField({
       label: "Best before",
@@ -852,12 +829,17 @@ export async function renderPantry(container) {
       kind: "primary",
       type: "submit",
     });
-    const seg = segmentedLocation("Where", draft.location, (value) => {
-      draft.location = value;
-      draft.placeChosen = true;
-      if (variant === "desktop") {
-        submit.textContent = `Add to ${locationLabel(value)}`;
-      }
+    const seg = Switcher({
+      label: "Where",
+      options: PLACES,
+      value: draft.location,
+      onChange: (value) => {
+        draft.location = value;
+        draft.placeChosen = true;
+        if (variant === "desktop") {
+          submit.textContent = `Add to ${locationLabel(value)}`;
+        }
+      },
     });
     const group = groupSelect(draft.food_group, (value) => {
       draft.food_group = value;
@@ -888,9 +870,7 @@ export async function renderPantry(container) {
             }
             if (!draft.placeChosen) {
               draft.location = guess.location;
-              for (const radio of seg.querySelectorAll("input")) {
-                radio.checked = radio.value === guess.location;
-              }
+              seg.select(guess.location);
               if (variant === "desktop") {
                 submit.textContent = `Add to ${locationLabel(guess.location)}`;
               }
@@ -933,7 +913,7 @@ export async function renderPantry(container) {
         guessFrom(draft.name);
       });
       submit.textContent = `Add to ${locationLabel(draft.location)}`;
-      details.append(nameField.element, group.element, seg, row, submit);
+      details.append(nameField.element, group.element, seg.element, row, submit);
       form.append(details);
       form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -944,7 +924,7 @@ export async function renderPantry(container) {
     }
 
     // mobile: collapsible details above a name + add bar
-    details.append(group.element, seg, row);
+    details.append(group.element, seg.element, row);
     const bar = el("div", "pantry__add-bar");
     const { element: nameField, control: nameInput } = TextField({
       label: "Add an item",
@@ -1067,32 +1047,31 @@ export async function renderPantry(container) {
   }
 
   /**
-   * @returns {HTMLElement}
-   */
-  /**
    * By type or by place: the same items, grouped two ways.
    * @returns {HTMLElement}
    */
   function renderGroupBy() {
-    const group = el("div", "pantry__groupby");
-    group.setAttribute("role", "radiogroup");
-    group.setAttribute("aria-label", "Group by");
-    for (const [value, label] of /** @type {const} */ ([
-      ["type", "By type"],
-      ["place", "By place"],
-    ])) {
-      const button = el("button", "pantry__groupby-btn", label);
-      button.setAttribute("type", "button");
-      button.setAttribute("role", "radio");
-      button.setAttribute("aria-checked", String(state.groupBy === value));
-      button.addEventListener("click", () => {
-        state.groupBy = value;
-        saveGroupBy(value);
+    const { element } = Switcher({
+      label: "Group by",
+      options: [
+        { value: "type", label: "By type" },
+        { value: "place", label: "By place" },
+      ],
+      value: state.groupBy,
+      onChange: (value) => {
+        state.groupBy = value === "place" ? "place" : "type";
+        saveGroupBy(state.groupBy);
         paint();
-      });
-      group.append(button);
-    }
-    return group;
+        // The repaint replaced the control: keep the keyboard on it.
+        const chosen = container.querySelector(".pantry__groupby :checked");
+        if (chosen instanceof HTMLElement) {
+          chosen.focus();
+        }
+      },
+      hideLabel: true,
+    });
+    element.classList.add("pantry__groupby");
+    return element;
   }
 
   /**

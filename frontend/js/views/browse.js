@@ -6,7 +6,9 @@ import { FilterPanel, FiltersToggle } from "../components/FilterPanel.js";
 import { RecipeCard } from "../components/RecipeCard.js";
 import { SearchBar } from "../components/SearchBar.js";
 import { StateMessage } from "../components/StateMessage.js";
+import { Switcher } from "../components/Switcher.js";
 import { loadBrowseState, saveBrowseState } from "../lib/browseState.js";
+import { el } from "../lib/dom.js";
 import { SEGMENTS, segmentCount, segmentHint } from "../lib/facets.js";
 import { searchLocally } from "../lib/localFilter.js";
 import { loadRecipeIndex, setFavourite } from "../lib/recipeIndex.js";
@@ -100,30 +102,31 @@ export async function renderBrowse(container, options) {
   summary.className = "browse__count";
   summary.setAttribute("aria-live", "polite");
 
-  // Built once and only relabelled, so a keyboard press keeps its focus on the
-  // button that was activated.
-  const segmentButtons = SEGMENTS.map((segment) =>
-    buildSegment(segment, segment.value === filters.segment, () => {
-      void setSegment(segment.value);
-    }),
+  // Built once and only relabelled, so a keyboard choice keeps its focus.
+  const segmentCounts = new Map(
+    SEGMENTS.map((segment) => [segment.value, el("span", "segment__count")]),
   );
-
-  const segmented = document.createElement("div");
-  segmented.className = "segmented";
-  segmented.setAttribute("role", "group");
-  segmented.setAttribute("aria-label", "Which saves to show");
-  segmented.append(...segmentButtons);
+  const segments = Switcher({
+    label: "Which saves to show",
+    options: SEGMENTS.map((segment) => ({
+      value: segment.value,
+      label: segmentLabels(segment, segmentCounts.get(segment.value)),
+    })),
+    value: filters.segment,
+    onChange: (value) => void setSegment(/** @type {Segment} */ (value)),
+    hideLabel: true,
+  });
 
   // The tier names are a ladder, and a ladder needs a rung label: on its own
   // "All recipes" does not admit that it includes the half-extracted ones.
   const segmentHintText = document.createElement("p");
-  segmentHintText.className = "segmented__hint";
+  segmentHintText.className = "segment__hint";
   segmentHintText.id = "browse-segment-hint";
-  segmented.setAttribute("aria-describedby", segmentHintText.id);
+  segments.element.setAttribute("aria-describedby", segmentHintText.id);
 
   const tiers = document.createElement("div");
   tiers.className = "browse__tiers";
-  tiers.append(segmented, segmentHintText);
+  tiers.append(segments.element, segmentHintText);
 
   const resultsBar = document.createElement("div");
   resultsBar.className = "browse__results-bar";
@@ -255,24 +258,22 @@ export async function renderBrowse(container, options) {
     searchBar.render(filters.ingredients, mode);
     toggle.render(activeCount(filters));
     panel.render(filters, countFor(filters.segment));
-    renderSegmented();
+    renderSegments();
     renderResults();
   }
 
-  function renderSegmented() {
-    SEGMENTS.forEach((segment, index) => {
-      const button = segmentButtons[index];
-      setPressed(button, segment.value === filters.segment);
-      const total = countFor(segment.value);
-      const count = button.querySelector(".segmented__count");
+  function renderSegments() {
+    segments.select(filters.segment);
+    for (const segment of SEGMENTS) {
+      const total = countFor(segment.value).toLocaleString();
+      const count = segmentCounts.get(segment.value);
       if (count) {
-        count.textContent = total.toLocaleString();
+        count.textContent = total;
       }
-      button.setAttribute(
-        "aria-label",
-        `${segment.label}, ${total.toLocaleString()} recipes`,
-      );
-    });
+      segments.inputs
+        .get(segment.value)
+        ?.setAttribute("aria-label", `${segment.label}, ${total} recipes`);
+    }
     segmentHintText.textContent = segmentHint(filters.segment);
   }
 
@@ -477,52 +478,28 @@ function buildHero(favourites) {
 }
 
 /**
- * @param {HTMLElement} el
+ * @param {HTMLElement} node
  * @param {string} text
  * @returns {HTMLElement}
  */
-function withText(el, text) {
-  el.textContent = text;
-  return el;
+function withText(node, text) {
+  node.textContent = text;
+  return node;
 }
 
-/* ---- Is-recipe segmented control ---------------------------------------- */
+/* ---- Which saves to show ------------------------------------------------ */
 
 /**
  * A segment carries both label lengths; CSS picks one by width, so the control
  * narrows without a resize listener. The count is the same either way.
  * @param {import("../lib/facets.js").SegmentSpec} spec
- * @param {boolean} pressed
- * @param {() => void} onClick
- * @returns {HTMLButtonElement}
+ * @param {HTMLElement} [count]
+ * @returns {HTMLElement[]}
  */
-function buildSegment(spec, pressed, onClick) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "segmented__option";
-
-  const full = document.createElement("span");
-  full.className = "segmented__label segmented__label--full";
-  full.textContent = spec.label;
-
-  const short = document.createElement("span");
-  short.className = "segmented__label segmented__label--short";
-  short.textContent = spec.short;
-
-  const count = document.createElement("span");
-  count.className = "segmented__count";
-
-  button.append(full, short, count);
-  setPressed(button, pressed);
-  button.addEventListener("click", onClick);
-  return button;
-}
-
-/**
- * @param {HTMLButtonElement} button
- * @param {boolean} pressed
- */
-function setPressed(button, pressed) {
-  button.classList.toggle("segmented__option--active", pressed);
-  button.setAttribute("aria-pressed", String(pressed));
+function segmentLabels(spec, count) {
+  return [
+    el("span", "segment__full", spec.label),
+    el("span", "segment__short", spec.short),
+    ...(count ? [count] : []),
+  ];
 }

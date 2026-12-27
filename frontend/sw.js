@@ -13,6 +13,7 @@ const SHELL = [
   "/css/ui/chip.css",
   "/css/ui/field.css",
   "/css/ui/state-message.css",
+  "/css/ui/switcher.css",
   "/css/ui/week-stepper.css",
   "/css/components.css",
   "/css/move.css",

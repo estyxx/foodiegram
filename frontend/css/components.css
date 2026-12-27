@@ -398,7 +398,7 @@
 
 }
 
-/* ---- Result count + is-recipe segmented control ------------------------- */
+/* ---- Result count + which saves to show ------------------------------------ */
 .browse__results-bar {
   display: flex;
   flex-wrap: wrap;
@@ -416,6 +416,15 @@
   margin: 0;
 }
 
+.segment__hint {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.segment__short {
+  display: none;
+}
+
 .browse__tiers {
   display: flex;
   flex-direction: column;
@@ -423,54 +432,10 @@
   gap: var(--space-1);
 }
 
-.segmented__hint {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--ink-muted);
-}
-
-.segmented {
-  display: inline-flex;
-  /* Three tiers, each carrying a total: let them stack rather than squash. */
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-}
-
-.segmented__option {
-  padding: var(--space-1) var(--space-4);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  letter-spacing: var(--tracking-mono);
-  color: var(--ink-muted);
-  white-space: nowrap;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.segmented__label--short {
-  display: none;
-}
-
 /* The separator lives in CSS so the label spans stay plain text. */
-.segmented__count::before {
+.segment__count::before {
+  white-space: pre;
   content: " \00b7 ";
-}
-
-.segmented__option:hover:not(.segmented__option--active) {
-  color: var(--ink);
-}
-
-.segmented__option--active {
-  background: var(--teal-deep);
-  color: var(--on-dark);
 }
 
 /* Mobile: a full-width switch (design rule card). */
@@ -483,22 +448,12 @@
     align-items: stretch;
   }
 
-  .segmented {
-    width: 100%;
-  }
-
-  .segmented__option {
-    flex: 1;
-    padding-inline: var(--space-2);
-    text-align: center;
-  }
-
-  /* Three full labels plus their totals wrap to two rows at 390px. */
-  .segmented__label--full {
+  /* Three full labels plus their totals do not fit at 390px. */
+  .segment__full {
     display: none;
   }
 
-  .segmented__label--short {
+  .segment__short {
     display: inline;
   }
 }
@@ -1323,27 +1278,7 @@
 
   .rd-tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px;
     margin-top: 10px;
-    padding: 4px;
-    border-radius: var(--radius-lg);
-    background: var(--border-light);
-  }
-
-  .rd-tabs__tab {
-    height: 44px;
-    border: none;
-    border-radius: 9px;
-    background: transparent;
-    font-family: var(--font-mono);
-    font-size: var(--text-meta);
-    color: var(--ink-muted);
-  }
-
-  .rd-tabs__tab[aria-selected="true"] {
-    background: var(--surface-raised);
-    color: var(--ink);
   }
 
   .rd-body {
@@ -2131,29 +2066,6 @@
 .picker__search:focus-within {
   outline: 2.5px solid var(--focus-ring);
   outline-offset: 2px;
-}
-
-.picker__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.picker__filter {
-  height: 32px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface-card);
-  font-family: var(--font-mono);
-  font-size: var(--text-eyebrow);
-  color: var(--ink);
-}
-
-.picker__filter[aria-selected="true"] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--on-dark);
 }
 
 .picker__note {
@@ -3510,59 +3422,6 @@
   color: var(--on-dark);
 }
 
-/* ---- shared field + segmented control ---- */
-.pantry__field-label {
-  font-family: var(--font-mono);
-  font-size: var(--text-eyebrow);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
-}
-.pantry__seg-set {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
-.pantry__seg {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px;
-  margin-top: 5px;
-  padding: 3px;
-  background: var(--surface-tint);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-.pantry__seg-btn {
-  position: relative;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--ink);
-  cursor: pointer;
-}
-.pantry__seg-btn:has(.pantry__seg-radio:checked) {
-  background: var(--teal);
-  color: var(--on-dark);
-}
-.pantry__seg-btn:focus-within {
-  outline: 2.5px solid var(--teal);
-  outline-offset: 2px;
-}
-.pantry__seg-radio {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-}
-
 /* ---- jump chips ---- */
 .pantry__jump {
   position: sticky;
@@ -3668,30 +3527,7 @@
 
 /* ---- grouping (D59): by type or by place ---- */
 .pantry__groupby {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
   margin-bottom: var(--space-3);
-  background: var(--border-light);
-  border-radius: var(--radius-lg);
-}
-.pantry__groupby-btn {
-  min-height: 40px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
-  cursor: pointer;
-}
-.pantry__groupby-btn[aria-checked="true"] {
-  background: var(--surface-raised);
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgba(44, 40, 32, 0.12);
 }
 .pantry__tag {
   flex: none;
