@@ -20,3 +20,8 @@
 .catalogue__dialog {
   padding: var(--space-5);
 }
+
+.catalogue__swipe {
+  width: 20rem;
+  padding: var(--space-4);
+}

@@ -3398,7 +3398,7 @@
   gap: 10px;
   padding: 8px 10px 8px 14px;
   border: none;
-  background: transparent;
+  background: var(--surface);
   text-align: left;
   color: var(--ink);
   cursor: pointer;
@@ -3467,58 +3467,6 @@
   border-top: 1px dashed var(--border);
 }
 
-/* ---- swipe to remove (touch) ----
- * The row slides left over a red layer; part way shows Remove, all the way
- * removes. pan-y keeps vertical scrolling native while we read sideways moves. */
-.pantry__swipe {
-  position: relative;
-  overflow: hidden;
-}
-.pantry__swipe .pantry__row {
-  position: relative;
-  background: var(--surface);
-  touch-action: pan-y;
-  transition: transform 180ms ease;
-}
-.pantry__swipe .pantry__row:hover {
-  background: var(--surface-raised);
-}
-.pantry__swipe--dragging .pantry__row {
-  transition: none;
-}
-.pantry__swipe-remove {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 0 22px;
-  border: none;
-  background: var(--state-over-fill);
-  color: var(--on-dark);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  letter-spacing: var(--tracking-mono);
-  text-transform: uppercase;
-  cursor: pointer;
-}
-/* The right-swipe hint sits over Remove, and only shows while sliding right. */
-.pantry__swipe-low {
-  position: absolute;
-  inset: 0;
-  display: none;
-  align-items: center;
-  padding: 0 22px;
-  background: var(--accent-ochre);
-  color: var(--on-dark);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  letter-spacing: var(--tracking-mono);
-  text-transform: uppercase;
-}
-.pantry__swipe--right .pantry__swipe-low {
-  display: flex;
-}
 .pantry__row-main {
   flex: 1;
   min-width: 0;

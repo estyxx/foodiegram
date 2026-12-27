@@ -12,6 +12,7 @@ import { Button } from "../components/Button.js";
 import { SelectField, TextField } from "../components/Field.js";
 import { IconButton } from "../components/IconButton.js";
 import { StateMessage } from "../components/StateMessage.js";
+import { SwipeRow } from "../components/SwipeRow.js";
 import { Switcher } from "../components/Switcher.js";
 import { el } from "../lib/dom.js";
 import {
@@ -27,15 +28,10 @@ import {
   summaryLine,
   useSoon,
 } from "../lib/pantryModel.js";
-import {
-  SWIPE_REVEAL_PX,
-  swipeAxis,
-  swipeOffset,
-  swipeOutcome,
-} from "../lib/swipe.js";
 
 /** @typedef {import("../api/client.js").PantryItem} PantryItem */
 /** @typedef {import("../api/client.js").Kitchen} Kitchen */
+/** @typedef {import("../components/SwipeRow.js").SwipeRowView} SwipeRowView */
 
 const TOAST_MS = 7000;
 /** How the shelves are grouped, remembered per device. */
@@ -175,6 +171,8 @@ export async function renderPantry(container) {
   };
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let toastTimer;
+  /** @type {SwipeRowView | null} The row behind state.swipedId. */
+  let openRow = null;
 
   try {
     const settings = await getSettings();
@@ -479,159 +477,49 @@ export async function renderPantry(container) {
   }
 
   /**
-   * Slide the open row, if any, back into place without a repaint, so a new
-   * gesture on another row is not interrupted by a DOM rebuild.
-   */
-  function closeOpenSwipe() {
-    if (state.swipedId === null) {
-      return;
-    }
-    const open = container.querySelector(`[data-swipe-id="${state.swipedId}"]`);
-    if (open instanceof HTMLElement) {
-      setSwipe(open, 0, false);
-    }
-    state.swipedId = null;
-  }
-
-  /**
-   * Place a swipe row's front layer and expose its Remove button only while it
-   * shows, so a closed row has one tab stop and one thing to read.
-   * @param {HTMLElement} wrap
-   * @param {number} offset
-   * @param {boolean} dragging
-   */
-  function setSwipe(wrap, offset, dragging) {
-    const front = wrap.querySelector(".pantry__row");
-    const remove = wrap.querySelector(".pantry__swipe-remove");
-    if (!(front instanceof HTMLElement) || !(remove instanceof HTMLElement)) {
-      return;
-    }
-    wrap.classList.toggle("pantry__swipe--dragging", dragging);
-    wrap.classList.toggle("pantry__swipe--right", offset > 0);
-    front.style.transform = offset === 0 ? "" : `translateX(${offset}px)`;
-    const shown = offset < 0;
-    remove.tabIndex = shown ? 0 : -1;
-    remove.toggleAttribute("aria-hidden", !shown);
-  }
-
-  /**
-   * A read row that a touch can slide left: part way shows Remove, all the way
-   * removes the item (with Undo, like every removal). Mouse and keyboard keep
-   * the row's tap-to-edit and the editor's Remove button.
+   * A read row a touch can slide: left removes (with Undo, like every removal),
+   * right marks it low. Mouse and keyboard have both in the editor.
    * @param {PantryItem} item
    * @returns {HTMLElement}
    */
   function renderSwipeRow(item) {
-    const wrap = el("div", "pantry__swipe");
-    const row = renderReadRow(item);
+    const front = renderReadRow(item);
     if (item.id === null) {
-      wrap.append(row);
-      return wrap;
+      return front;
     }
     const id = item.id;
-    wrap.dataset.swipeId = String(id);
-
-    const remove = el("button", "pantry__swipe-remove", "Remove");
-    remove.setAttribute("type", "button");
-    remove.setAttribute("aria-label", `Remove ${item.name}`);
-    remove.addEventListener("click", () => removeItem(item));
-    // Only a hint while the finger drags right; the editor has the same switch
-    // for mouse and keyboard.
-    const low = el("span", "pantry__swipe-low", item.running_low ? "In stock" : "Low");
-    low.setAttribute("aria-hidden", "true");
-    wrap.append(remove, low, row);
-    setSwipe(wrap, state.swipedId === id ? -SWIPE_REVEAL_PX : 0, false);
-
-    /** @type {{ x: number, y: number, open: boolean, axis: "x" | "y" | null, offset: number } | null} */
-    let gesture = null;
-    // A finished swipe still ends in a click on the row; that click must not
-    // open the editor.
-    let swallowClick = false;
-
-    row.addEventListener("pointerdown", (event) => {
-      // A swipe's trailing click does not always arrive; never let it eat
-      // the next tap.
-      swallowClick = false;
-      if (event.pointerType !== "touch") {
-        return;
-      }
-      if (state.swipedId !== id) {
-        closeOpenSwipe();
-      }
-      gesture = {
-        x: event.clientX,
-        y: event.clientY,
-        open: state.swipedId === id,
-        axis: null,
-        offset: state.swipedId === id ? -SWIPE_REVEAL_PX : 0,
-      };
-    });
-    row.addEventListener("pointermove", (event) => {
-      if (gesture === null) {
-        return;
-      }
-      const dx = event.clientX - gesture.x;
-      gesture.axis ??= swipeAxis(dx, event.clientY - gesture.y);
-      if (gesture.axis !== "x") {
-        return;
-      }
-      if (!row.hasPointerCapture(event.pointerId)) {
-        row.setPointerCapture(event.pointerId);
-      }
-      swallowClick = true;
-      gesture.offset = swipeOffset(dx, gesture.open, wrap.clientWidth);
-      setSwipe(wrap, gesture.offset, true);
-    });
-    const finish = () => {
-      if (gesture === null) {
-        return;
-      }
-      const { axis, offset, open } = gesture;
-      gesture = null;
-      if (axis !== "x") {
-        // A tap on an open row closes it. Browsers do not reliably send a
-        // click for a tap on a slid row, so act here and swallow any click.
-        if (open && axis === null) {
-          swallowClick = true;
-          closeOpenSwipe();
-        }
-        return;
-      }
-      const outcome = swipeOutcome(offset, wrap.clientWidth);
-      if (outcome === "remove") {
-        removeItem(item);
-        return;
-      }
-      if (outcome === "low") {
-        setSwipe(wrap, 0, false);
-        toggleLow(item);
-        return;
-      }
-      state.swipedId = outcome === "open" ? id : null;
-      setSwipe(wrap, outcome === "open" ? -SWIPE_REVEAL_PX : 0, false);
-    };
-    row.addEventListener("pointerup", finish);
-    row.addEventListener("pointercancel", () => {
-      gesture = null;
-      setSwipe(wrap, state.swipedId === id ? -SWIPE_REVEAL_PX : 0, false);
-    });
-    row.addEventListener(
-      "click",
-      (event) => {
-        if (swallowClick) {
-          swallowClick = false;
-          event.stopImmediatePropagation();
-          return;
-        }
-        // A tap on an open row closes it rather than opening the editor.
-        if (state.swipedId === id) {
-          event.stopImmediatePropagation();
-          closeOpenSwipe();
+    const row = SwipeRow({
+      front,
+      left: {
+        label: "Remove",
+        name: `Remove ${item.name}`,
+        onAction: () => removeItem(item),
+      },
+      right: {
+        label: item.running_low ? "In stock" : "Low",
+        onAction: () => toggleLow(item),
+      },
+      open: state.swipedId === id,
+      onOpenChange: (open) => {
+        if (open) {
+          state.swipedId = id;
+          openRow = row;
+        } else if (state.swipedId === id) {
+          state.swipedId = null;
         }
       },
-      { capture: true },
-    );
-    return wrap;
+      onTouch: () => {
+        // One open row at a time, closed without a repaint so this gesture
+        // is not interrupted.
+        if (state.swipedId !== id) {
+          openRow?.close();
+        }
+      },
+    });
+    if (state.swipedId === id) {
+      openRow = row;
+    }
+    return row.element;
   }
 
   /**

@@ -7,6 +7,7 @@ import { SelectField, TextArea, TextField } from "./components/Field.js";
 import { IconButton } from "./components/IconButton.js";
 import { ProteinChip } from "./components/ProteinChip.js";
 import { StateMessage } from "./components/StateMessage.js";
+import { SwipeRow } from "./components/SwipeRow.js";
 import { Switcher } from "./components/Switcher.js";
 import { WeekStepper } from "./components/WeekStepper.js";
 import { CATEGORY_ORDER } from "./lib/categories.js";
@@ -104,6 +105,16 @@ document
         ],
       }).element,
       TextArea({ label: "Method", value: "Lessa i ceci.", rows: 2 }).element,
+    ]),
+    section("SwipeRow", [
+      SwipeRow({
+        front: el("p", "catalogue__swipe", "Latte: swipe me with a finger"),
+        left: { label: "Remove", name: "Remove Latte", onAction: noop },
+        right: { label: "Low", onAction: noop },
+        open: false,
+        onOpenChange: noop,
+        onTouch: noop,
+      }).element,
     ]),
     section("Switcher", [
       Switcher({

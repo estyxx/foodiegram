@@ -1,0 +1,43 @@
+/* A row a finger can slide aside: js/components/SwipeRow.js. */
+.swipe-row {
+  position: relative;
+  overflow: hidden;
+}
+
+.swipe-row__front {
+  position: relative;
+  background: var(--surface);
+  touch-action: pan-y;
+  transition: transform 180ms ease;
+}
+
+.swipe-row--dragging .swipe-row__front {
+  transition: none;
+}
+
+.swipe-row__left,
+.swipe-row__right {
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  padding: 0 22px;
+  border: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  color: var(--on-dark);
+}
+
+.swipe-row__left {
+  display: flex;
+  justify-content: flex-end;
+  background: var(--state-over-fill);
+}
+
+.swipe-row__right {
+  display: none;
+  background: var(--accent-ochre);
+}
+
+.swipe-row--right .swipe-row__right {
+  display: flex;
+}

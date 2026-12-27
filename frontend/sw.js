@@ -14,6 +14,7 @@ const SHELL = [
   "/css/ui/dialog.css",
   "/css/ui/field.css",
   "/css/ui/state-message.css",
+  "/css/ui/swipe-row.css",
   "/css/ui/switcher.css",
   "/css/ui/week-stepper.css",
   "/css/components.css",
