@@ -1,25 +1,11 @@
 // @ts-check
 
 import { pasteCaption, reextractQueued } from "../api/client.js";
+import { el } from "../lib/dom.js";
 
 /** @typedef {import("../api/client.js").PendingLink} PendingLink */
 
 const SNIPPET_CHARS = 160;
-
-/**
- * @param {string} tag
- * @param {string} className
- * @param {string} [text]
- * @returns {HTMLElement}
- */
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) {
-    node.textContent = text;
-  }
-  return node;
-}
 
 /**
  * @param {string} label
@@ -27,7 +13,7 @@ function el(tag, className, text) {
  * @returns {HTMLButtonElement}
  */
 function button(label, className) {
-  const btn = /** @type {HTMLButtonElement} */ (el("button", className, label));
+  const btn = el("button", className, label);
   btn.type = "button";
   return btn;
 }
@@ -52,7 +38,7 @@ export function captionedBody(link, reload) {
 
   const row = el("div", "queue__caption-actions");
   if (link.status === "imported") {
-    const recipe = /** @type {HTMLAnchorElement} */ (el("a", "queue__open", "Open recipe"));
+    const recipe = el("a", "queue__open", "Open recipe");
     recipe.href = `#recipe/${encodeURIComponent(link.code)}`;
     row.append(recipe);
   }
@@ -78,7 +64,7 @@ export function captionedBody(link, reload) {
  */
 function editor(link, reload) {
   const form = el("form", "queue__caption-form");
-  const area = /** @type {HTMLTextAreaElement} */ (el("textarea", "queue__caption-input"));
+  const area = el("textarea", "queue__caption-input");
   area.rows = 6;
   area.value = link.caption ?? "";
   area.setAttribute("aria-label", `Text to extract ${link.code} from`);

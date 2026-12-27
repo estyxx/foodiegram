@@ -1,23 +1,13 @@
 // @ts-check
 
 import { getShoppingList } from "../api/client.js";
+import { el } from "../lib/dom.js";
 
 /** @typedef {import("../api/client.js").AisleGroup} AisleGroup */
 /** @typedef {import("../api/client.js").ShoppingItem} ShoppingItem */
 
 const TICK_KEY_PREFIX = "dispensa.shop.ticked.";
 const COPIED_MS = 1500;
-
-/**
- * @param {string} tag
- * @param {string} className
- * @returns {HTMLElement}
- */
-function el(tag, className) {
-  const node = document.createElement(tag);
-  node.className = className;
-  return node;
-}
 
 /**
  * @param {string} message

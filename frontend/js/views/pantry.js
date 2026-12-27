@@ -8,6 +8,7 @@ import {
   guessPantryItem,
   updatePantryItem,
 } from "../api/client.js";
+import { el } from "../lib/dom.js";
 import {
   FOOD_GROUPS,
   LOCATIONS,
@@ -123,23 +124,6 @@ const QUICK_DATES = /** @type {const} */ ([
   ["+1 week", 7],
   ["+1 month", 30],
 ]);
-
-/**
- * @param {string} tag
- * @param {string} className
- * @param {string} [text]
- * @returns {HTMLElement}
- */
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) {
-    node.className = className;
-  }
-  if (text !== undefined) {
-    node.textContent = text;
-  }
-  return node;
-}
 
 /**
  * A down chevron, decorative.

@@ -8,6 +8,7 @@ import {
   lookUpCaption,
   pasteCaption,
 } from "../api/client.js";
+import { el } from "../lib/dom.js";
 import { extractPostLinks, summarize } from "../lib/queueLinks.js";
 import { addLinks, readWaitingCaptions } from "./queueCapture.js";
 import { captionedBody } from "./queueItemEdit.js";
@@ -45,17 +46,6 @@ export function lookupMessage(outcome) {
     return "";
   }
   return LOOKUP_MESSAGE[outcome] ?? LOOKUP_MESSAGE.failed;
-}
-
-/**
- * @param {string} tag
- * @param {string} className
- * @returns {HTMLElement}
- */
-function el(tag, className) {
-  const node = document.createElement(tag);
-  node.className = className;
-  return node;
 }
 
 /**
