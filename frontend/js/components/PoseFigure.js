@@ -1,10 +1,15 @@
-"use strict";
+// @ts-check
 
-// Shared by the exercise pages (schiena.html, polso.html): loaded as a classic
-// script before schiena.js, so these top-level names are visible to it.
+const SVG_NS = "http://www.w3.org/2000/svg";
 
-// --- Stick-figure poses (inline SVG, no assets) ------------------------
-const SVGNS = "http://www.w3.org/2000/svg";
+/**
+ * @typedef {object} Pose
+ * @property {[x: number, y: number, r: number][]} c circles: the head
+ * @property {string[]} d paths: the body
+ * @property {string[]} [faint] paths: the furniture
+ */
+
+/** @type {Record<string, Pose>} */
 const POSES = {
   supineBent: {
     c: [[18, 55, 7]],
@@ -109,60 +114,41 @@ const POSES = {
   },
 };
 
-function strokeAttrs(node, faint) {
-  node.setAttribute("fill", "none");
-  node.setAttribute("stroke", "#44403c");
-  node.setAttribute("stroke-width", "3.2");
-  node.setAttribute("stroke-linecap", "round");
-  node.setAttribute("stroke-linejoin", "round");
-  if (faint) node.setAttribute("stroke-opacity", "0.35");
+/**
+ * @param {SVGElement} parent
+ * @param {"path" | "circle"} tag
+ * @param {Record<string, string>} attributes
+ */
+function draw(parent, tag, attributes) {
+  const shape = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    shape.setAttribute(name, value);
+  }
+  parent.append(shape);
 }
 
-function poseSvg(id) {
-  const svg = document.createElementNS(SVGNS, "svg");
+/**
+ * A stick figure in an exercise's position, for the exercises with no photo.
+ * @param {string} id
+ * @returns {SVGElement | null} null for a pose nobody drew
+ */
+export function PoseFigure(id) {
+  const pose = POSES[id];
+  if (!pose) {
+    return null;
+  }
+  const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 120 100");
   svg.setAttribute("class", "pose");
   svg.setAttribute("aria-hidden", "true");
-  const spec = POSES[id];
-  if (!spec) return svg;
-  for (const d of spec.faint || []) {
-    const p = document.createElementNS(SVGNS, "path");
-    p.setAttribute("d", d);
-    strokeAttrs(p, true);
-    svg.appendChild(p);
+  for (const d of pose.faint ?? []) {
+    draw(svg, "path", { d, class: "pose__prop" });
   }
-  for (const circle of spec.c || []) {
-    const el = document.createElementNS(SVGNS, "circle");
-    el.setAttribute("cx", String(circle[0]));
-    el.setAttribute("cy", String(circle[1]));
-    el.setAttribute("r", String(circle[2]));
-    strokeAttrs(el, false);
-    svg.appendChild(el);
+  for (const [cx, cy, r] of pose.c) {
+    draw(svg, "circle", { cx: String(cx), cy: String(cy), r: String(r) });
   }
-  for (const d of spec.d || []) {
-    const p = document.createElementNS(SVGNS, "path");
-    p.setAttribute("d", d);
-    strokeAttrs(p, false);
-    svg.appendChild(p);
+  for (const d of pose.d) {
+    draw(svg, "path", { d });
   }
   return svg;
-}
-
-// --- DOM helper --------------------------------------------------------
-function el(tag, opts, children) {
-  const node = document.createElement(tag);
-  opts = opts || {};
-  if (opts.class) node.className = opts.class;
-  if (opts.text != null) node.textContent = opts.text;
-  if (opts.onClick) node.addEventListener("click", opts.onClick);
-  if (opts.style) Object.assign(node.style, opts.style);
-  if (opts.attrs) {
-    for (const key of Object.keys(opts.attrs)) {
-      node.setAttribute(key, opts.attrs[key]);
-    }
-  }
-  for (const child of children || []) {
-    if (child) node.appendChild(child);
-  }
-  return node;
 }

@@ -20,6 +20,7 @@ const SHELL = [
   "/css/ui/week-stepper.css",
   "/css/components.css",
   "/css/move.css",
+  "/css/exercises.css",
   "/css/shell.css",
   "/js/main.js",
   "/manifest.webmanifest",

@@ -51,8 +51,9 @@ export function withToday(activeDays, today) {
 /**
  * The body that logs a card as done. The id is minted once per card, so a
  * retry after a lost answer never counts twice.
- * @param {ExerciseCard} card
+ * @param {Pick<ExerciseCard, "exercise_id" | "exercise" | "program" | "category">} card
  * @param {{ clientId: string, today: string, now: Date }} moment
+ * @returns {import("../api/client.js").LoggedExercise}
  */
 export function completion(card, { clientId, today, now }) {
   return {
