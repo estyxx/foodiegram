@@ -3,6 +3,7 @@
 import { searchRecipesSemantic } from "../api/client.js";
 import { Button } from "../components/Button.js";
 import { FilterPanel, FiltersToggle } from "../components/FilterPanel.js";
+import { PageHeader } from "../components/PageHeader.js";
 import { RecipeCard } from "../components/RecipeCard.js";
 import { SearchBar } from "../components/SearchBar.js";
 import { StateMessage } from "../components/StateMessage.js";
@@ -140,7 +141,7 @@ export async function renderBrowse(container, options) {
   const loadMoreButton = Button({ label: "", onClick: renderMore });
   loadMore.append(loadMoreButton);
 
-  container.append(buildHero(favourites), commandBar, resultsBar, grid, loadMore);
+  container.append(buildHeader(favourites), commandBar, resultsBar, grid, loadMore);
 
   /** @type {RecipeSummary[]} Server results under the current filters. */
   let results = [];
@@ -441,50 +442,25 @@ function buildRelaxations(ways, onRelax) {
   return wrap;
 }
 
-/* ---- Hero --------------------------------------------------------------- */
+/* ---- Header ------------------------------------------------------------- */
 
 /**
  * @param {boolean} favourites
  * @returns {HTMLElement}
  */
-function buildHero(favourites) {
-  const hero = document.createElement("header");
-  hero.className = "browse__hero";
-
-  const eyebrow = document.createElement("p");
-  eyebrow.className = "browse__eyebrow";
-  eyebrow.textContent = favourites ? "Your picks" : "The collection";
-
-  const title = document.createElement("h1");
-  title.className = "browse__hero-title";
-  const emphasis = document.createElement("em");
+function buildHeader(favourites) {
   if (favourites) {
-    title.append(document.createTextNode("Your "), withText(emphasis, "saved picks"));
-  } else {
-    title.append(
-      document.createTextNode("Browse every "),
-      withText(emphasis, "saved recipe"),
-    );
+    return PageHeader({
+      title: ["Your ", el("em", "", "saved picks")],
+      intro:
+        "The recipes you\u2019ve starred. Filter by what the week needs, or search by name or ingredient.",
+    });
   }
-
-  const subtitle = document.createElement("p");
-  subtitle.className = "browse__hero-sub";
-  subtitle.textContent = favourites
-    ? "The recipes you\u2019ve starred. Filter by what the week needs, or search by name or ingredient."
-    : "Everything pulled from your Instagram saves. Filter by what the week needs, or search by name or ingredient.";
-
-  hero.append(eyebrow, title, subtitle);
-  return hero;
-}
-
-/**
- * @param {HTMLElement} node
- * @param {string} text
- * @returns {HTMLElement}
- */
-function withText(node, text) {
-  node.textContent = text;
-  return node;
+  return PageHeader({
+    title: ["Browse every ", el("em", "", "saved recipe")],
+    intro:
+      "Everything pulled from your Instagram saves. Filter by what the week needs, or search by name or ingredient.",
+  });
 }
 
 /* ---- Which saves to show ------------------------------------------------ */

@@ -14,6 +14,7 @@ import { Button } from "../components/Button.js";
 import { CustomRecipeDialog } from "../components/CustomRecipeDialog.js";
 import { DayView } from "../components/DayView.js";
 import { MoveDialog } from "../components/MoveDialog.js";
+import { PageHeader } from "../components/PageHeader.js";
 import { RecipePicker } from "../components/RecipePicker.js";
 import { StateMessage } from "../components/StateMessage.js";
 import { DRAG_TYPE, SLOT_LABEL, WeekBoard } from "../components/WeekBoard.js";
@@ -110,16 +111,6 @@ export async function renderPlan(container) {
   live.className = "visually-hidden";
   live.setAttribute("aria-live", "polite");
 
-  const toolbar = document.createElement("div");
-  toolbar.className = "plan__toolbar";
-
-  const title = document.createElement("h1");
-  title.className = "plan__title";
-  title.textContent = "Plan the week";
-
-  const controls = document.createElement("div");
-  controls.className = "plan__controls";
-
   const stepper = WeekStepper({
     onPrevious: () => void changeWeek(-WEEK_STEP_DAYS),
     onNext: () => void changeWeek(WEEK_STEP_DAYS),
@@ -162,8 +153,10 @@ export async function renderPlan(container) {
     },
   });
 
-  controls.append(stepper.element, thisWeek, shopLink, weekendSwitch);
-  toolbar.append(title, controls);
+  const header = PageHeader({
+    title: "Plan the week",
+    actions: [stepper.element, thisWeek, shopLink, weekendSwitch],
+  });
 
   const errorMsg = StateMessage("", "error");
   errorMsg.setAttribute("role", "alert");
@@ -236,7 +229,7 @@ export async function renderPlan(container) {
 
   root.append(
     live,
-    toolbar,
+    header,
     errorMsg,
     loading,
     strip.element,

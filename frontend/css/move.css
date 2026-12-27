@@ -1,17 +1,4 @@
 /* The surprise exercise page (#move) and its parts. */
-.move {
-  max-width: 440px;
-  margin: 0 auto;
-  padding: var(--space-6) 0 80px;
-}
-.move__title {
-  margin: 0 0 var(--space-4);
-  font-family: var(--font-display);
-  font-weight: var(--fw-medium);
-  font-size: 34px;
-  line-height: var(--lh-tight);
-  letter-spacing: var(--tracking-tight);
-}
 .move__stage h2:focus {
   outline: none;
 }

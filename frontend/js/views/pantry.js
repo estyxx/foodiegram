@@ -11,6 +11,7 @@ import {
 import { Button } from "../components/Button.js";
 import { SelectField, TextField } from "../components/Field.js";
 import { IconButton } from "../components/IconButton.js";
+import { PageHeader } from "../components/PageHeader.js";
 import { StateMessage } from "../components/StateMessage.js";
 import { SwipeRow } from "../components/SwipeRow.js";
 import { Switcher } from "../components/Switcher.js";
@@ -1059,9 +1060,7 @@ export async function renderPantry(container) {
     const page = el("div", "pantry");
 
     const rail = el("div", "pantry__rail");
-    const intro = el("div", "pantry__intro");
-    intro.append(el("h1", "pantry__title", "Pantry"));
-    intro.append(el("p", "pantry__summary", summaryLine(state.items, today)));
+    const intro = PageHeader({ title: "Pantry", intro: summaryLine(state.items, today) });
     const kitchenBar = renderKitchenBar();
     if (kitchenBar) {
       intro.append(kitchenBar);

@@ -10,6 +10,7 @@ import {
 } from "../api/client.js";
 import { Button } from "../components/Button.js";
 import { TextField } from "../components/Field.js";
+import { PageHeader } from "../components/PageHeader.js";
 import { StateMessage } from "../components/StateMessage.js";
 import { el } from "../lib/dom.js";
 
@@ -242,8 +243,8 @@ export async function renderSettings(container) {
   }
 
   function paint() {
-    const page = el("div", "settings");
-    page.append(el("h1", "settings__title", "Settings"));
+    const page = el("div", "settings page--narrow");
+    page.append(PageHeader({ title: "Settings" }));
 
     const live = el("p", "settings__status");
     live.setAttribute("role", "status");

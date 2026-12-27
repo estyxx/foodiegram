@@ -1,0 +1,67 @@
+/* The frame of every page: its gutters, its width and its header
+ * (js/components/PageHeader.js). */
+.app-main {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-6) var(--gutter) 80px;
+}
+
+@media (min-width: 900px) {
+  :root {
+    --gutter: var(--space-8);
+  }
+}
+
+/* Pages that are one column of reading or a form. */
+.page--narrow {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  margin-bottom: var(--space-5);
+}
+
+.page-header__words {
+  min-width: 0;
+}
+
+.page-header__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.page-header__back:hover {
+  color: var(--ink);
+}
+
+.page-header__title {
+  font-size: 34px;
+  font-weight: var(--fw-medium);
+}
+
+.page-header__title em {
+  color: var(--teal);
+}
+
+.page-header__intro {
+  max-width: var(--measure);
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
+}
+
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}

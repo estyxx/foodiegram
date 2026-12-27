@@ -11,6 +11,7 @@ import {
 import { Button } from "../components/Button.js";
 import { TextArea } from "../components/Field.js";
 import { IconButton } from "../components/IconButton.js";
+import { PageHeader } from "../components/PageHeader.js";
 import { StateMessage } from "../components/StateMessage.js";
 import { el } from "../lib/dom.js";
 import { extractPostLinks, summarize } from "../lib/queueLinks.js";
@@ -194,9 +195,7 @@ function buildToolbar(links, reload) {
  * @param {string} [notice] a message from the last action, shown under the form
  */
 export async function renderQueue(container, notice = "") {
-  const page = el("div", "queue");
-  const title = el("h1", "queue__title");
-  title.textContent = "Queue";
+  const page = el("div", "queue page--narrow");
 
   const addForm = document.createElement("form");
   addForm.className = "queue__add";
@@ -238,7 +237,7 @@ export async function renderQueue(container, notice = "") {
     }).then((tally) => reload(summarize(tally)));
   });
 
-  page.append(title, addForm, status, body);
+  page.append(PageHeader({ title: "Queue" }), addForm, status, body);
   container.replaceChildren(page);
 
   /** @type {PendingLink[]} */

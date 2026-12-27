@@ -5,6 +5,7 @@ import { Button } from "../components/Button.js";
 import { Cheer } from "../components/Cheer.js";
 import { ExerciseCard } from "../components/ExerciseCard.js";
 import { NudgeSettings } from "../components/NudgeSettings.js";
+import { PageHeader } from "../components/PageHeader.js";
 import { WeekDots } from "../components/WeekDots.js";
 import { el } from "../lib/dom.js";
 import { completion, withToday } from "../lib/exerciseCard.js";
@@ -26,13 +27,13 @@ export async function renderMove(container, show) {
   const seen = [];
   let activeDays = first.active_days;
 
-  const page = el("div", "move");
+  const page = el("div", "move page--narrow");
   const stage = el("div", "move__stage");
   const error = el("p", "move__error");
   error.setAttribute("role", "alert");
   const week = el("div", "move__week");
   page.append(
-    el("h1", "move__title", "One tiny exercise"),
+    PageHeader({ title: "One tiny exercise" }),
     stage,
     error,
     week,
