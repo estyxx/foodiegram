@@ -26,6 +26,8 @@ class UserSettings(BaseModel):
 
     # Where the owner is now; None means Home. Switched by hand, never by date.
     current_kitchen_id: int | None = None
+    # Calories a day; None until the owner chooses a number.
+    daily_kcal_target: int | None = None
 
 
 def home_kitchen(kitchens: Sequence[Kitchen]) -> Kitchen:

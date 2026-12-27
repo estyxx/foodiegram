@@ -5,6 +5,20 @@
 /** Lunch and dinner, in display order — every day has exactly these two slots. */
 export const MEAL_SLOTS = /** @type {readonly MealSlot[]} */ (["lunch", "dinner"]);
 
+/**
+ * Every meal of a day, in order. Breakfast and snacks are only logged, never
+ * planned, so they show up once there is something in them.
+ */
+export const DAY_MEALS = /** @type {const} */ (["breakfast", "lunch", "dinner", "snack"]);
+
+/**
+ * @param {string} meal
+ * @returns {meal is MealSlot}
+ */
+export function isMealSlot(meal) {
+  return meal === "lunch" || meal === "dinner";
+}
+
 /** Portions a dish gets when it is first added to a slot. */
 export const DEFAULT_PORTIONS = 2;
 

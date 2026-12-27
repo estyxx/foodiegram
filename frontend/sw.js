@@ -1,6 +1,6 @@
 // Dispensa service worker: an offline app shell and the last-loaded data, while
 // staying fresh online (network-first, falling back to cache only when offline).
-const CACHE = "dispensa-v8";
+const CACHE = "dispensa-v9";
 
 // The app shell: enough to open offline and render the frame. The rest of the JS
 // modules and any data are cached at runtime on first online use.
@@ -19,6 +19,7 @@ const SHELL = [
   "/css/ui/switcher.css",
   "/css/ui/week-stepper.css",
   "/css/components.css",
+  "/css/calories.css",
   "/css/move.css",
   "/css/exercises.css",
   "/css/shell.css",

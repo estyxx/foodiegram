@@ -4,6 +4,7 @@ import {
   addMeal,
   createRecipe,
   deleteMeal,
+  getFoodWeek,
   getPlan,
   getRecipe,
   moveMeal,
@@ -19,6 +20,7 @@ import { RecipePicker } from "../components/RecipePicker.js";
 import { StateMessage } from "../components/StateMessage.js";
 import { DRAG_TYPE, SLOT_LABEL, WeekBoard } from "../components/WeekBoard.js";
 import { WeekStepper } from "../components/WeekStepper.js";
+import { hasCalories } from "../lib/calories.js";
 import {
   displayTitle,
   formatDayMonth,
@@ -37,6 +39,7 @@ import {
 } from "../lib/week.js";
 
 /** @typedef {import("../api/client.js").PlanResponse} PlanResponse */
+/** @typedef {import("../api/client.js").FoodDay} FoodDay */
 /** @typedef {import("../api/client.js").PlannedMeal} PlannedMeal */
 /** @typedef {import("../api/client.js").RecipeSummary} RecipeSummary */
 /** @typedef {import("../api/client.js").RecipeDetail} RecipeDetail */
@@ -83,6 +86,8 @@ export async function renderPlan(container) {
   const today = isoDate(new Date());
   /** @type {PlanResponse | null} */
   let plan = null;
+  /** @type {FoodDay[]} The shown week in calories; empty until loaded. */
+  let food = [];
   /**
    * Displays the session index cannot supply: recipes saved after it loaded
    * (e.g. a custom recipe Claude just slotted).
@@ -253,6 +258,16 @@ export async function renderPlan(container) {
   };
   desktop.addEventListener("change", onLayoutChange);
 
+  // Food is logged by telling Claude, so read it again on coming back.
+  const onReturn = () => {
+    if (!root.isConnected) {
+      document.removeEventListener("visibilitychange", onReturn);
+    } else if (document.visibilityState === "visible") {
+      void loadFood();
+    }
+  };
+  document.addEventListener("visibilitychange", onReturn);
+
   /**
    * @param {string} code
    * @returns {MealDisplay}
@@ -313,7 +328,20 @@ export async function renderPlan(container) {
    * @returns {PlanDay[]}
    */
   function shownDays() {
-    return weekPlanDays().slice(0, showWeekend ? WEEK_DAYS : WEEKDAYS);
+    return weekPlanDays().slice(0, showWeekend || weekendInUse() ? WEEK_DAYS : WEEKDAYS);
+  }
+
+  /**
+   * The weekend shows by itself while it is today, or once food was logged on
+   * it: hiding what was eaten would hide the point of logging it.
+   * @returns {boolean}
+   */
+  function weekendInUse() {
+    const weekend = weekDays(weekStart).slice(WEEKDAYS);
+    return (
+      weekend.includes(today) ||
+      food.some((day) => weekend.includes(day.day) && day.eaten_kcal > 0)
+    );
   }
 
   /**
@@ -352,6 +380,7 @@ export async function renderPlan(container) {
         full: formatFullDay(iso),
         dayNumber: Number(iso.slice(8)),
         isToday: iso === today,
+        food: food.find((day) => day.day === iso && hasCalories(day, today)) ?? null,
         dishes: {
           lunch: dishesFor(meals, iso, "lunch"),
           dinner: dishesFor(meals, iso, "dinner"),
@@ -371,6 +400,10 @@ export async function renderPlan(container) {
       .map((plannedMeal, position) => ({
         plannedMeal,
         display: pickDisplay(plannedMeal.recipe_code),
+        calories:
+          food
+            .find((eaten) => eaten.day === day)
+            ?.dishes.find((dish) => dish.meal_id === plannedMeal.id) ?? null,
         key: `${day}-${meal}-${position}`,
       }));
   }
@@ -418,6 +451,7 @@ export async function renderPlan(container) {
    * switch says how many there are rather than hiding them silently.
    */
   function renderWeekendSwitch() {
+    weekendSwitch.hidden = weekendInUse();
     const weekend = new Set(weekDays(weekStart).slice(WEEKDAYS));
     const count = (plan?.meals ?? []).filter((meal) => weekend.has(meal.day)).length;
     weekendLabel.textContent = count > 0 && !showWeekend ? `Weekend · ${count}` : "Weekend";
@@ -564,6 +598,7 @@ export async function renderPlan(container) {
                 recipe_code: created.code,
                 portions: DEFAULT_PORTIONS,
               });
+        void loadFood();
         error = "";
         renderAll();
       },
@@ -583,9 +618,11 @@ export async function renderPlan(container) {
     }
     weekStart = next;
     plan = null;
+    food = [];
     error = "";
     openMenu = null;
     renderAll();
+    void loadFood();
     try {
       const [fetched, loadedIndex] = await Promise.all([
         getPlan(weekStart),
@@ -599,6 +636,23 @@ export async function renderPlan(container) {
       error = "Couldn't load this week's plan — try again.";
     }
     renderAll();
+  }
+
+  /**
+   * Read the shown week's calories. The plan works without them, so a failure
+   * keeps what was there.
+   */
+  async function loadFood() {
+    const wanted = weekStart;
+    try {
+      const fetched = await getFoodWeek(wanted, today);
+      if (wanted === weekStart) {
+        food = fetched;
+        renderAll();
+      }
+    } catch {
+      // Offline: the last numbers, or none, are still right to show.
+    }
   }
 
   /**
@@ -636,6 +690,7 @@ export async function renderPlan(container) {
     renderAll();
     try {
       plan = await addMeal(weekStart, { day, meal, recipe_code: recipe.code, portions: DEFAULT_PORTIONS });
+      void loadFood();
     } catch {
       plan = previous;
       error = "Couldn't save that meal — try again.";
@@ -666,6 +721,7 @@ export async function renderPlan(container) {
         recipe_code: recipe.code,
         portions: plannedMeal.portions,
       });
+      void loadFood();
     } catch {
       plan = previous;
       error = "Couldn't change that meal — is it already in this slot?";
@@ -748,6 +804,7 @@ export async function renderPlan(container) {
       const fresh = fromWeek === viewing ? result : await getPlan(viewing);
       if (weekStart === viewing) {
         plan = fresh;
+        void loadFood();
       }
     } catch {
       if (weekStart === viewing) {
@@ -814,6 +871,7 @@ export async function renderPlan(container) {
     announce(`${displayTitle(dish.display)} removed. Balance updated.`);
     try {
       plan = await deleteMeal(weekStart, id);
+      void loadFood();
     } catch {
       plan = previous;
       error = "Couldn't remove that meal — try again.";

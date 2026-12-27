@@ -4,13 +4,13 @@ from typing import TYPE_CHECKING
 from dispensa.domain.errors import KitchenNotFoundError
 from dispensa.domain.kitchens import (
     Kitchen,
-    UserSettings,
     current_kitchen,
     find_kitchen,
     home_kitchen,
 )
 
 if TYPE_CHECKING:
+    from dispensa.domain.kitchens import UserSettings
     from dispensa.storage.kitchens_db import KitchenRepository
     from dispensa.storage.settings_db import SettingsRepository
 
@@ -124,6 +124,8 @@ def move_to_kitchen(
 ) -> UserSettings:
     """Set where the owner is now; it stays until they switch back by hand."""
     target = resolve_kitchen(kitchen_id, kitchens=kitchens, settings=settings)
-    saved = settings.save(UserSettings(current_kitchen_id=target.id))
+    saved = settings.save(
+        settings.get().model_copy(update={"current_kitchen_id": target.id}),
+    )
     logger.info("Now in kitchen %d", target.id)
     return saved

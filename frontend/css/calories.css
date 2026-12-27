@@ -1,0 +1,126 @@
+/* Calories inside the plan (D67): the day's bar, food that was not planned, and
+ * the line on a planned dish. */
+.day-kcal {
+  margin: var(--space-3) 0 var(--space-4);
+}
+.day-kcal__bar {
+  display: flex;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--teal-wash);
+  overflow: hidden;
+}
+.day-kcal__part {
+  flex: 0 1 0;
+}
+.day-kcal__part--eaten,
+.day-kcal__item--eaten::before {
+  background: var(--teal);
+}
+/* Stripes, so planned reads as "not yet" without relying on colour. */
+.day-kcal__part--planned,
+.day-kcal__item--planned::before {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--cat-fish) 0 3px,
+    var(--cat-fish-tint) 3px 6px
+  );
+}
+.day-kcal__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+.day-kcal__item::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+}
+.day-kcal__item--left::before {
+  background: var(--teal-wash);
+  box-shadow: inset 0 0 0 1px var(--teal-wash-deep);
+}
+.day-kcal__item--over::before {
+  display: none;
+}
+.day-kcal__number {
+  font-weight: var(--fw-bold);
+  color: var(--ink);
+}
+.day-kcal__hint {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.day-kcal--compact {
+  margin: 0;
+  padding: 0 4px 4px;
+}
+.day-kcal--compact .day-kcal__bar {
+  height: 8px;
+}
+.day-kcal--compact .day-kcal__key {
+  gap: 0 var(--space-2);
+  font-size: var(--text-eyebrow);
+}
+.day-kcal--compact .day-kcal__item::before {
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 2px;
+}
+
+.food-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.food-list__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 2px;
+  border-bottom: 1px solid var(--border-row);
+  font-size: var(--text-sm);
+}
+.food-list__words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.food-list__portions {
+  color: var(--ink-muted);
+}
+.food-list__kcal {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  color: var(--ink-muted);
+}
+
+.dish-card__kcal {
+  font-size: var(--text-meta);
+  color: var(--ink-muted);
+}
+.dish-card__kcal--eaten {
+  font-weight: var(--fw-semibold);
+  color: var(--teal);
+}
+/* Meals that are only ever logged, never planned: as tall as what is in them. */
+.week-board__cell--log {
+  min-height: 0;
+  padding-block: 2px;
+}
+.week-board__cell--log:empty {
+  border-style: dashed;
+  background: none;
+}

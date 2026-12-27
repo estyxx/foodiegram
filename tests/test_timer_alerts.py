@@ -24,6 +24,7 @@ from dispensa.storage.batches_db import BatchRepository
 from dispensa.storage.exercise_log_db import ExerciseLogRepository
 from dispensa.storage.exercise_nudges_db import ExerciseNudgeRepository
 from dispensa.storage.extractions_db import ExtractionRepository
+from dispensa.storage.food_log_db import FoodLogRepository
 from dispensa.storage.kitchens_db import KitchenRepository
 from dispensa.storage.pantry_db import PantryRepository
 from dispensa.storage.pending_db import PendingLinkRepository
@@ -161,6 +162,7 @@ def client(db_engine: Engine, sender: FakeSender) -> TestClient:
             targets=TargetRepository(db_engine),
             exercise_log=ExerciseLogRepository(db_engine),
             exercise_nudges=ExerciseNudgeRepository(db_engine),
+            food_log=FoodLogRepository(db_engine),
             pending=PendingLinkRepository(db_engine),
             batches=BatchRepository(db_engine),
             timer_alerts=TimerAlertRepository(db_engine),

@@ -1,6 +1,8 @@
 // @ts-check
 
 import { ProteinChips } from "./ProteinChip.js";
+import { dishLine } from "../lib/calories.js";
+import { el } from "../lib/dom.js";
 import { displayTitle } from "../lib/format.js";
 
 /** @typedef {import("../api/client.js").PlannedMeal} PlannedMeal */
@@ -22,6 +24,8 @@ import { displayTitle } from "../lib/format.js";
  * @typedef {object} Dish
  * @property {PlannedMeal} plannedMeal
  * @property {MealDisplay} display
+ * @property {import("../api/client.js").DishCalories | null} calories Null when
+ *   nobody has counted it yet.
  * @property {string} key "day-meal-index": stable across re-renders.
  */
 
@@ -65,6 +69,7 @@ export function DishCard(dish, menuOpen, handlers) {
   if (chips) {
     card.append(chips);
   }
+  appendCalories(card, dish);
 
   const controls = document.createElement("div");
   controls.className = "dish-card__controls";
@@ -122,6 +127,7 @@ export function MobileDishCard(dish, handlers) {
   if (chips) {
     card.append(chips);
   }
+  appendCalories(card, dish);
 
   const title = displayTitle(dish.display);
   const controls = document.createElement("div");
@@ -148,6 +154,18 @@ export function MobileDishCard(dish, handlers) {
   );
   card.append(controls);
   return card;
+}
+
+/**
+ * @param {HTMLElement} card
+ * @param {Dish} dish
+ */
+function appendCalories(card, { calories }) {
+  if (calories !== null) {
+    const line = el("span", "dish-card__kcal", dishLine(calories));
+    line.classList.toggle("dish-card__kcal--eaten", calories.is_eaten);
+    card.append(line);
+  }
 }
 
 /**
