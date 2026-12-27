@@ -9,6 +9,7 @@ import {
   setCurrentKitchen,
 } from "../api/client.js";
 import { Button } from "../components/Button.js";
+import { TextField } from "../components/Field.js";
 import { StateMessage } from "../components/StateMessage.js";
 import { el } from "../lib/dom.js";
 
@@ -120,14 +121,12 @@ export async function renderSettings(container) {
     if (state.renameId === kitchen.id) {
       const form = document.createElement("form");
       form.className = "settings__rename";
-      const label = el("label", "settings__field");
-      label.append(el("span", "visually-hidden", `New name for ${kitchen.name}`));
-      const input = document.createElement("input");
-      input.type = "text";
-      input.className = "settings__input";
-      input.value = kitchen.name;
+      const { element: field, control: input } = TextField({
+        label: `New name for ${kitchen.name}`,
+        value: kitchen.name,
+        hideLabel: true,
+      });
       input.required = true;
-      label.append(input);
       const save = Button({ label: "Save", kind: "primary", type: "submit" });
       const cancel = Button({
         label: "Cancel",
@@ -136,7 +135,7 @@ export async function renderSettings(container) {
           paint();
         },
       });
-      form.append(label, save, cancel);
+      form.append(field, save, cancel);
       form.addEventListener("submit", (event) => {
         event.preventDefault();
         const name = input.value.trim();
@@ -224,16 +223,14 @@ export async function renderSettings(container) {
 
     const form = document.createElement("form");
     form.className = "settings__add";
-    const label = el("label", "settings__field");
-    label.append(el("span", "visually-hidden", "New kitchen name"));
-    const input = document.createElement("input");
-    input.type = "text";
-    input.className = "settings__input";
-    input.placeholder = "e.g. Mamma e papà";
+    const { element: field, control: input } = TextField({
+      label: "New kitchen name",
+      placeholder: "e.g. Mamma e papà",
+      hideLabel: true,
+    });
     input.required = true;
-    label.append(input);
     const add = Button({ label: "Add", kind: "primary", type: "submit" });
-    form.append(label, add);
+    form.append(field, add);
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const name = input.value.trim();

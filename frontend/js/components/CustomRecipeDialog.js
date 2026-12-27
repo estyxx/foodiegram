@@ -1,8 +1,9 @@
 // @ts-check
 
 import { displayTitle } from "../lib/format.js";
-import { categoryFieldset, lines, textField } from "../lib/recipeForm.js";
+import { categoryFieldset, lines } from "../lib/recipeForm.js";
 import { Button } from "./Button.js";
+import { TextArea, TextField } from "./Field.js";
 import { StateMessage } from "./StateMessage.js";
 
 /** @typedef {import("../api/client.js").RecipeDetail} RecipeDetail */
@@ -81,17 +82,15 @@ function buildForm(request, onDone, onCancel) {
   where.className = "custom-recipe__where";
   where.textContent = `Saved to your library, then added to ${request.slotLabel}.`;
 
-  const title = textField("Title", "input", base?.title ?? "");
-  const ingredients = textField(
-    "Ingredients (one per line)",
-    "textarea",
-    (base?.ingredients ?? []).join("\n"),
-  );
-  const method = textField(
-    "Method (one step per line, optional)",
-    "textarea",
-    (base?.instructions ?? []).join("\n"),
-  );
+  const title = TextField({ label: "Title", value: base?.title ?? "" });
+  const ingredients = TextArea({
+    label: "Ingredients (one per line)",
+    value: (base?.ingredients ?? []).join("\n"),
+  });
+  const method = TextArea({
+    label: "Method (one step per line, optional)",
+    value: (base?.instructions ?? []).join("\n"),
+  });
   const categories = categoryFieldset(base?.mediterranean_categories ?? []);
 
   const error = StateMessage("", "error");

@@ -2,6 +2,7 @@
 
 import { pasteCaption, reextractQueued } from "../api/client.js";
 import { Button } from "../components/Button.js";
+import { TextArea } from "../components/Field.js";
 import { el } from "../lib/dom.js";
 
 /** @typedef {import("../api/client.js").PendingLink} PendingLink */
@@ -56,10 +57,12 @@ export function captionedBody(link, reload) {
  */
 function editor(link, reload) {
   const form = el("form", "queue__caption-form");
-  const area = el("textarea", "queue__caption-input");
-  area.rows = 6;
-  area.value = link.caption ?? "";
-  area.setAttribute("aria-label", `Text to extract ${link.code} from`);
+  const { element: field, control: area } = TextArea({
+    label: `Text to extract ${link.code} from`,
+    value: link.caption ?? "",
+    rows: 6,
+    hideLabel: true,
+  });
   const hint = el(
     "p",
     "queue__hint",
@@ -109,6 +112,6 @@ function editor(link, reload) {
   const cancel = Button({ label: "Cancel", kind: "quiet", onClick: () => reload() });
   const actions = el("div", "queue__caption-actions");
   actions.append(extract, save, cancel);
-  form.append(hint, area, actions, status);
+  form.append(hint, field, actions, status);
   return form;
 }

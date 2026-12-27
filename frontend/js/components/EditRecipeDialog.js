@@ -1,9 +1,10 @@
 // @ts-check
 
 import { updateRecipe } from "../api/client.js";
-import { displayTitle } from "../lib/format.js";
-import { categoryFieldset, lines, textField } from "../lib/recipeForm.js";
+import { capitalise, displayTitle } from "../lib/format.js";
+import { categoryFieldset, lines } from "../lib/recipeForm.js";
 import { Button } from "./Button.js";
+import { SelectField, TextArea, TextField } from "./Field.js";
 import { StateMessage } from "./StateMessage.js";
 
 /** @typedef {import("../api/client.js").RecipeDetail} RecipeDetail */
@@ -83,28 +84,38 @@ function buildForm(recipe, onDone, onCancel) {
   heading.id = "edit-recipe-title";
   heading.textContent = `Edit “${displayTitle(recipe)}”`;
 
-  const title = textField("Title", "input", recipe.title ?? "");
-  const summary = textField("Summary", "textarea", recipe.summary ?? "");
-  const ingredients = textField(
-    "Ingredients (one per line)",
-    "textarea",
-    recipe.ingredients.join("\n"),
-  );
-  const method = textField(
-    "Method (one step per line)",
-    "textarea",
-    recipe.instructions.join("\n"),
-  );
-  const prep = textField("Prep time", "input", recipe.prep_time ?? "");
-  const cook = textField("Cook time", "input", recipe.cook_time ?? "");
-  const total = textField("Total time", "input", recipe.total_time ?? "");
-  const difficulty = selectField("Difficulty", DIFFICULTIES, recipe.difficulty);
-  const language = selectField(
-    "Content language",
-    LANGUAGES.map(([code]) => code),
-    recipe.language,
-    (code) => LANGUAGES.find(([value]) => value === code)?.[1] ?? code,
-  );
+  const title = TextField({ label: "Title", value: recipe.title ?? "" });
+  const summary = TextArea({ label: "Summary", value: recipe.summary ?? "" });
+  const ingredients = TextArea({
+    label: "Ingredients (one per line)",
+    value: recipe.ingredients.join("\n"),
+  });
+  const method = TextArea({
+    label: "Method (one step per line)",
+    value: recipe.instructions.join("\n"),
+  });
+  const prep = TextField({
+    label: "Prep time",
+    value: recipe.prep_time ?? "",
+  });
+  const cook = TextField({
+    label: "Cook time",
+    value: recipe.cook_time ?? "",
+  });
+  const total = TextField({
+    label: "Total time",
+    value: recipe.total_time ?? "",
+  });
+  const difficulty = SelectField({
+    label: "Difficulty",
+    options: DIFFICULTIES.map((value) => [value, capitalise(value)]),
+    value: recipe.difficulty,
+  });
+  const language = SelectField({
+    label: "Content language",
+    options: LANGUAGES,
+    value: recipe.language,
+  });
   const categories = categoryFieldset(recipe.mediterranean_categories);
   const archived = checkboxField("Archived (hidden from Browse)", recipe.archived);
 
@@ -224,7 +235,7 @@ function sameCategories(a, b) {
  */
 function mark(field, element, edited) {
   if (edited.has(field)) {
-    const label = element.querySelector(".custom-recipe__label");
+    const label = element.querySelector(".field__label");
     if (label) {
       const badge = document.createElement("span");
       badge.className = "edit-recipe__marker";
@@ -237,33 +248,6 @@ function mark(field, element, edited) {
 }
 
 /**
- * A labelled <select>.
- * @param {string} label
- * @param {readonly string[]} values
- * @param {string} current
- * @param {(value: string) => string} [labelFor]
- * @returns {{ element: HTMLLabelElement, control: HTMLSelectElement }}
- */
-function selectField(label, values, current, labelFor) {
-  const wrap = document.createElement("label");
-  wrap.className = "custom-recipe__field";
-  const text = document.createElement("span");
-  text.className = "custom-recipe__label";
-  text.textContent = label;
-  const control = document.createElement("select");
-  control.className = "custom-recipe__control";
-  for (const value of values) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = labelFor ? labelFor(value) : value;
-    option.selected = value === current;
-    control.append(option);
-  }
-  wrap.append(text, control);
-  return { element: wrap, control };
-}
-
-/**
  * A labelled checkbox (label text after the box).
  * @param {string} label
  * @param {boolean} checked
@@ -271,12 +255,11 @@ function selectField(label, values, current, labelFor) {
  */
 function checkboxField(label, checked) {
   const wrap = document.createElement("label");
-  wrap.className = "custom-recipe__field custom-recipe__field--check";
+  wrap.className = "custom-recipe__check";
   const control = document.createElement("input");
   control.type = "checkbox";
   control.checked = checked;
   const text = document.createElement("span");
-  text.className = "custom-recipe__label";
   text.textContent = label;
   wrap.append(control, text);
   return { element: wrap, control };

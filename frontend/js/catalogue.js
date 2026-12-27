@@ -2,6 +2,7 @@
 
 import { Button } from "./components/Button.js";
 import { CategoryChip } from "./components/CategoryChip.js";
+import { SelectField, TextArea, TextField } from "./components/Field.js";
 import { IconButton } from "./components/IconButton.js";
 import { ProteinChip } from "./components/ProteinChip.js";
 import { StateMessage } from "./components/StateMessage.js";
@@ -73,6 +74,18 @@ document
       ProteinChip({ category: "fish", servings: 1 }),
       ProteinChip({ category: "legumes", servings: 0.5 }),
       ProteinChip({ category: "eggs", servings: 2 }),
+    ]),
+    section("Field", [
+      TextField({ label: "Quantity", placeholder: "e.g. mezzo barattolo" }).element,
+      TextField({ label: "Best before", type: "date" }).element,
+      SelectField({
+        label: "Course",
+        options: [
+          ["", "Any"],
+          ["main", "Main"],
+        ],
+      }).element,
+      TextArea({ label: "Method", value: "Lessa i ceci.", rows: 2 }).element,
     ]),
     section("WeekStepper", [stepper.element]),
     section(

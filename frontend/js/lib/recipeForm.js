@@ -20,30 +20,6 @@ export function lines(text) {
 }
 
 /**
- * A labelled single-line or multi-line text control.
- * @template {"input" | "textarea"} K
- * @param {string} label
- * @param {K} tag
- * @param {string} value
- * @returns {{ element: HTMLLabelElement, control: HTMLElementTagNameMap[K] }}
- */
-export function textField(label, tag, value) {
-  const wrap = document.createElement("label");
-  wrap.className = "custom-recipe__field";
-  const text = document.createElement("span");
-  text.className = "custom-recipe__label";
-  text.textContent = label;
-  const control = document.createElement(tag);
-  control.className = "custom-recipe__control";
-  control.value = value;
-  if (control instanceof HTMLTextAreaElement) {
-    control.rows = 5;
-  }
-  wrap.append(text, control);
-  return { element: wrap, control };
-}
-
-/**
  * One checkbox + servings per Mediterranean category, prefilled from a recipe.
  * These are what the weekly balance counts, so the user sets them by hand;
  * nothing is inferred.
@@ -54,7 +30,7 @@ export function categoryFieldset(current) {
   const fieldset = document.createElement("fieldset");
   fieldset.className = "custom-recipe__categories";
   const legend = document.createElement("legend");
-  legend.className = "custom-recipe__label";
+  legend.className = "field__label";
   legend.textContent = "Counts toward (servings per portion)";
   fieldset.append(legend);
 
@@ -75,7 +51,7 @@ export function categoryFieldset(current) {
 
     const servings = document.createElement("input");
     servings.type = "number";
-    servings.className = "custom-recipe__servings";
+    servings.className = "field__control custom-recipe__servings";
     servings.min = SERVINGS_STEP;
     servings.step = SERVINGS_STEP;
     servings.value = existing ? String(existing.servings) : DEFAULT_SERVINGS;

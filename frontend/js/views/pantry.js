@@ -9,6 +9,7 @@ import {
   updatePantryItem,
 } from "../api/client.js";
 import { Button } from "../components/Button.js";
+import { SelectField, TextField } from "../components/Field.js";
 import { IconButton } from "../components/IconButton.js";
 import { StateMessage } from "../components/StateMessage.js";
 import { el } from "../lib/dom.js";
@@ -92,34 +93,24 @@ function saveGroupBy(value) {
 }
 
 /**
- * A labelled select of the food groups.
- * @param {string} label
+ * A choice of the food groups.
  * @param {string} current "" offers "Guess from the name" first.
- * @param {(value: string) => void} onPick
- * @returns {{ field: HTMLElement, select: HTMLSelectElement }}
+ * @param {(value: string) => void} onChange
  */
-function groupSelect(label, current, onPick) {
-  const wrapper = el("label", "pantry__field");
-  wrapper.append(el("span", "pantry__field-label", label));
-  const select = document.createElement("select");
-  select.className = "pantry__input pantry__select";
-  if (current === "") {
-    const guess = document.createElement("option");
-    guess.value = "";
-    guess.textContent = "Guess from the name";
-    select.append(guess);
-  }
-  for (const [value, text] of FOOD_GROUPS) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = text;
-    select.append(option);
-  }
-  select.value = current;
-  select.addEventListener("change", () => onPick(select.value));
-  wrapper.append(select);
-  return { field: wrapper, select };
+function groupSelect(current, onChange) {
+  /** @type {(readonly [string, string])[]} */
+  const guess = current === "" ? [["", "Guess from the name"]] : [];
+  return SelectField({
+    label: "Group",
+    options: [
+      ...guess,
+      ...FOOD_GROUPS.map(([value, name]) => /** @type {const} */ ([value, name])),
+    ],
+    value: current,
+    onChange,
+  });
 }
+
 const STAPLES = ["olio extravergine", "sale", "pasta", "ceci secchi", "passata di pomodoro"];
 const QUICK_DATES = /** @type {const} */ ([
   ["No date", null],
@@ -171,28 +162,6 @@ function segmentedLocation(legend, current, onPick) {
   }
   fieldset.append(caption, group);
   return fieldset;
-}
-
-/**
- * A labelled text/date input inside its own field wrapper.
- * @param {string} label
- * @param {string} type
- * @param {string} value
- * @param {string} [placeholder]
- * @returns {{ field: HTMLElement, input: HTMLInputElement }}
- */
-function field(label, type, value, placeholder) {
-  const wrapper = el("label", "pantry__field");
-  wrapper.append(el("span", "pantry__field-label", label));
-  const input = document.createElement("input");
-  input.type = type;
-  input.value = value;
-  input.className = "pantry__input";
-  if (placeholder) {
-    input.placeholder = placeholder;
-  }
-  wrapper.append(input);
-  return { field: wrapper, input };
 }
 
 /**
@@ -756,19 +725,23 @@ export async function renderPantry(container) {
     head.append(close);
     form.append(head);
 
-    const name = field("Name", "text", draft.name);
-    name.input.required = true;
-    name.input.addEventListener("input", () => {
-      draft.name = name.input.value;
+    const name = TextField({ label: "Name", value: draft.name });
+    name.control.required = true;
+    name.control.addEventListener("input", () => {
+      draft.name = name.control.value;
     });
-    const quantity = field("Quantity", "text", draft.quantity, "optional, e.g. mezzo barattolo");
-    quantity.input.addEventListener("input", () => {
-      draft.quantity = quantity.input.value;
+    const quantity = TextField({
+      label: "Quantity",
+      value: draft.quantity,
+      placeholder: "optional, e.g. mezzo barattolo",
     });
-    const group = groupSelect("Group", draft.food_group, (value) => {
+    quantity.control.addEventListener("input", () => {
+      draft.quantity = quantity.control.value;
+    });
+    const group = groupSelect(draft.food_group, (value) => {
       draft.food_group = value;
     });
-    form.append(name.field, group.field, quantity.field);
+    form.append(name.element, group.element, quantity.element);
 
     const movedNote = el("p", "pantry__moved-note");
     const refreshMovedNote = () => {
@@ -787,7 +760,11 @@ export async function renderPantry(container) {
     seg.append(movedNote);
     form.append(seg);
 
-    const expires = field("Best before", "date", draft.expires);
+    const expires = TextField({
+      label: "Best before",
+      type: "date",
+      value: draft.expires,
+    });
     const noteLine = el("p", "pantry__exp-note");
     const refreshExpNote = () => {
       const status = expiryStatus(draft.expires || null, today);
@@ -799,8 +776,8 @@ export async function renderPantry(container) {
       }
       noteLine.textContent = expiryNote(draft.expires || null, today);
     };
-    expires.input.addEventListener("input", () => {
-      draft.expires = expires.input.value;
+    expires.control.addEventListener("input", () => {
+      draft.expires = expires.control.value;
       refreshExpNote();
     });
     const quick = el("div", "pantry__quick");
@@ -811,13 +788,13 @@ export async function renderPantry(container) {
       chip.setAttribute("type", "button");
       chip.addEventListener("click", () => {
         draft.expires = offset === null ? "" : isoOffset(today, offset);
-        expires.input.value = draft.expires;
+        expires.control.value = draft.expires;
         refreshExpNote();
       });
       quick.append(chip);
     }
     const dateBlock = el("div", "pantry__date-block");
-    dateBlock.append(expires.field, quick, noteLine);
+    dateBlock.append(expires.element, quick, noteLine);
     form.append(dateBlock);
 
     const lowLabel = el("label", "pantry__low-toggle");
@@ -882,7 +859,7 @@ export async function renderPantry(container) {
         submit.textContent = `Add to ${locationLabel(value)}`;
       }
     });
-    const group = groupSelect("Group", draft.food_group, (value) => {
+    const group = groupSelect(draft.food_group, (value) => {
       draft.food_group = value;
       draft.groupChosen = value !== "";
     });
@@ -907,7 +884,7 @@ export async function renderPantry(container) {
             }
             if (!draft.groupChosen) {
               draft.food_group = guess.food_group;
-              group.select.value = guess.food_group;
+              group.control.value = guess.food_group;
             }
             if (!draft.placeChosen) {
               draft.location = guess.location;
@@ -926,44 +903,55 @@ export async function renderPantry(container) {
     };
 
     const row = el("div", "pantry__add-row");
-    const quantity = field("Quantity", "text", draft.quantity, "optional");
-    quantity.input.addEventListener("input", () => {
-      draft.quantity = quantity.input.value;
+    const quantity = TextField({
+      label: "Quantity",
+      value: draft.quantity,
+      placeholder: "optional",
     });
-    const expires = field("Best before", "date", draft.expires);
-    expires.input.addEventListener("input", () => {
-      draft.expires = expires.input.value;
+    quantity.control.addEventListener("input", () => {
+      draft.quantity = quantity.control.value;
     });
-    row.append(quantity.field, expires.field);
+    const expires = TextField({
+      label: "Best before",
+      type: "date",
+      value: draft.expires,
+    });
+    expires.control.addEventListener("input", () => {
+      draft.expires = expires.control.value;
+    });
+    row.append(quantity.element, expires.element);
 
     if (variant === "desktop") {
-      const nameField = field("Name", "text", draft.name, "e.g. ceci secchi");
-      nameField.input.required = true;
-      nameField.input.addEventListener("input", () => {
-        draft.name = nameField.input.value;
+      const nameField = TextField({
+        label: "Name",
+        value: draft.name,
+        placeholder: "e.g. ceci secchi",
+      });
+      nameField.control.required = true;
+      nameField.control.addEventListener("input", () => {
+        draft.name = nameField.control.value;
         guessFrom(draft.name);
       });
       submit.textContent = `Add to ${locationLabel(draft.location)}`;
-      details.append(nameField.field, group.field, seg, row, submit);
+      details.append(nameField.element, group.element, seg, row, submit);
       form.append(details);
       form.addEventListener("submit", (event) => {
         event.preventDefault();
-        draft.name = nameField.input.value;
+        draft.name = nameField.control.value;
         addDraft(draft);
       });
       return form;
     }
 
     // mobile: collapsible details above a name + add bar
-    details.append(group.field, seg, row);
+    details.append(group.element, seg, row);
     const bar = el("div", "pantry__add-bar");
-    const nameWrap = el("label", "pantry__add-name");
-    nameWrap.append(el("span", "pantry__vh", "Add an item"));
-    const nameInput = document.createElement("input");
-    nameInput.type = "text";
-    nameInput.value = draft.name;
-    nameInput.placeholder = "Add an item…";
-    nameInput.className = "pantry__input";
+    const { element: nameField, control: nameInput } = TextField({
+      label: "Add an item",
+      value: draft.name,
+      placeholder: "Add an item…",
+      hideLabel: true,
+    });
     nameInput.addEventListener("input", () => {
       draft.name = nameInput.value;
       guessFrom(draft.name);
@@ -974,8 +962,7 @@ export async function renderPantry(container) {
         form.classList.add("pantry__add-form--open");
       }
     });
-    nameWrap.append(nameInput);
-    bar.append(nameWrap, submit);
+    bar.append(nameField, submit);
     form.append(details, bar);
     form.addEventListener("submit", (event) => {
       event.preventDefault();

@@ -363,30 +363,6 @@
   gap: var(--space-3);
 }
 
-.filter-select {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.filter-select__label {
-  font-family: var(--font-mono);
-  font-size: var(--text-eyebrow);
-  letter-spacing: var(--tracking-mono);
-  text-transform: uppercase;
-  color: var(--ink-muted);
-}
-
-.filter-select__input {
-  min-height: 40px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  font-size: var(--text-sm);
-  color: var(--ink);
-}
-
 /* Mobile: the panel becomes a bottom sheet, closed by "Show N recipes". */
 @media (max-width: 599px) {
   .filters-panel {
@@ -2359,38 +2335,9 @@
   color: var(--ink-muted);
 }
 
-.custom-recipe__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.custom-recipe__field--check {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .edit-recipe__marker {
   color: var(--accent-ochre);
   font-weight: 600;
-}
-
-.custom-recipe__label {
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  letter-spacing: var(--tracking-mono);
-  color: var(--ink-muted);
-}
-
-.custom-recipe__control,
-.custom-recipe__servings {
-  min-height: 44px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  font-size: var(--text-sm);
 }
 
 .custom-recipe__categories {
@@ -2418,6 +2365,13 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-height: 44px;
+}
+
+.custom-recipe__check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   min-height: 44px;
 }
 
@@ -3557,30 +3511,12 @@
 }
 
 /* ---- shared field + segmented control ---- */
-.pantry__field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-}
 .pantry__field-label {
   font-family: var(--font-mono);
   font-size: var(--text-eyebrow);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-muted);
-}
-.pantry__input {
-  font: inherit;
-  width: 100%;
-  min-width: 0;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  color: var(--ink);
-  font-size: var(--text-body);
 }
 .pantry__seg-set {
   border: 0;
@@ -3764,9 +3700,6 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-muted);
-}
-.pantry__select {
-  appearance: auto;
 }
 .pantry__card--chips {
   padding: var(--space-3);
@@ -4145,13 +4078,14 @@
   display: flex;
   gap: 8px;
 }
-.pantry__add-name {
+.pantry__add-bar .field,
+.queue__add .field,
+.settings__rename .field,
+.settings__add .field {
   flex: 1;
-  min-width: 0;
-  display: flex;
 }
-.pantry__add-name .pantry__input {
-  height: 48px;
+.pantry__add-bar .field__control {
+  min-height: 48px;
   border-radius: var(--radius-lg);
 }
 .pantry__add-form--mobile .btn {
@@ -4226,15 +4160,6 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.pantry__vh {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 /* ---- wide layout: sticky rail + list column ---- */
 @media (min-width: 900px) {
   .pantry__main {
@@ -4284,18 +4209,6 @@
   gap: 0.5rem;
   margin-bottom: 1.5rem;
 }
-.queue__add-input {
-  flex: 1 1 auto;
-  font: inherit;
-  font-size: var(--text-sm);
-  min-height: 44px;
-  padding: 0.4rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--paper);
-  color: var(--ink);
-  resize: vertical;
-}
 .queue__item {
   padding: 0.75rem 0;
   border-bottom: 1px solid var(--border-row);
@@ -4329,16 +4242,6 @@
   flex-direction: column;
   gap: 0.4rem;
   margin-top: 0.5rem;
-}
-.queue__caption-input {
-  font: inherit;
-  font-size: var(--text-sm);
-  padding: 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--paper);
-  color: var(--ink);
-  resize: vertical;
 }
 .queue__caption-actions {
   display: flex;
@@ -4493,20 +4396,6 @@
 }
 .settings__add {
   padding: var(--space-3);
-}
-.settings__field {
-  flex: 1;
-  min-width: 0;
-}
-.settings__input {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  font: inherit;
-  color: var(--ink);
 }
 .pantry__low-toggle {
   display: flex;
