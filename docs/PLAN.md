@@ -176,8 +176,10 @@ legible.
   toggles; semantic search stays server-side; one shared numpy embedding matrix.
 - [x] Shared atoms (D65): Button, IconButton, CategoryChip, ProteinChip, Dot, WeekStepper
   and StateMessage, styled in `css/ui/` and shown in every state on `/ui.html`.
-- [ ] The next shared pieces: one form field, one switcher (tabs and segments), one
-  dialog frame, the swipe row; then the exercise pages move into the app and use them.
+- [x] The rest of the shared pieces: Field, Switcher (tabs and segments), Dialog and
+  SwipeRow, used by every screen.
+- [x] The back and wrist exercise pages are app pages (`#back`, `#wrist`) built from the
+  shared pieces (D66). With this the big refactors are done: what follows is features.
 - Note: `#week` (a home dashboard) was never built and is deferred; the planner is
   Mon-Fri with a weekend toggle (D33).
 
@@ -290,7 +292,7 @@ sharing only the login.
 
 ### Wrist exercises (in progress)
 
-A second exercise page, `polso.html`, inside the same `body` context: same four
+A second exercise page, `#wrist`, inside the same `body` context: same four
 categories, same script and the same `exercise_log` table, with a `program` column so
 each page counts only its own progress (D61).
 
@@ -369,8 +371,8 @@ password, the iOS Shortcut needs its own narrow credential.
 - [ ] Navigation for six destinations: on the phone a bottom tab bar (Plan, Browse,
   Pantry, Shop) with Queue, Favourites and the exercise page under "More"; on wide
   screens the current top bar. Favourites folds into Browse as a filter.
-- [ ] One page shell: shared page title, eyebrow and width rules, so Browse, Plan,
-  Pantry, Queue and Shop stop each carrying their own.
+- [x] One page shell: `PageHeader` and `css/ui/page.css` give every page the same title,
+  width and edges.
 
 ### Language and cross-language search (not started)
 
@@ -473,8 +475,7 @@ In priority order, the first actionable items:
    success rate from the logs, and the capture token if a Shortcut is ever needed.
 3. **Cross-language search**: search the canonical tags, then grow the synonym list
    from the data. Small, and it is what the tags were for.
-4. **Home and navigation**: the plan as the landing page, a bottom tab bar on the
-   phone, one page shell.
+4. **Home**: the plan as the landing page, with today first.
 5. **Security hardening, second pass**: cross-site write check, spend ceiling, CI
    audit and secret scanning, encrypted backup, the threat model.
 6. **Exercise nudges**: built (D64). Left: two weeks of use on the phone, then
@@ -562,6 +563,7 @@ earlier entry is kept and marked, because the reasoning still matters.
 | D63 | The phone app stays the installed PWA; it gets the share sheet from an iOS Shortcut (with the capture token) and "timer done" from Web Push (pywebpush, sent in-process at the due time with a free minute ping from cron-job.org as the backstop). A native shell stays deferred (D40, D52) and would use a free Apple account, not TestFlight. |
 | D64 | Exercise nudges start in the web app: one gentle exercise (Mobilize or Move only, back and wrist) offered 3 times a day at random moments, 11:00 to 20:00 local by default. Answers are Done, Another one, Not now. Progress is days per week, never a streak, so a missed day costs nothing. Late or failed nudges are skipped. The server remembers when the next push is due, so the minute ping leaves Neon asleep. |
 | D65 | Screens build from shared components and do not style their own buttons, chips or status lines. A shared component has its CSS in `css/ui/`, one file per component family, and an entry on `/ui.html`. Dark cooking mode and the recipe page's action row keep their own buttons. |
+| D66 | The back and wrist exercises are pages of the app, not separate ones. They keep their Italian text and the storage names they had, so taps waiting on a phone are not lost. `schiena.html` and `polso.html` only forward to them, for old bookmarks and Home Screen icons. |
 
 ## Reference
 
