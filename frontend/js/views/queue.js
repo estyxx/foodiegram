@@ -9,7 +9,9 @@ import {
   pasteCaption,
 } from "../api/client.js";
 import { Button } from "../components/Button.js";
+import { TextArea } from "../components/Field.js";
 import { IconButton } from "../components/IconButton.js";
+import { PageHeader } from "../components/PageHeader.js";
 import { StateMessage } from "../components/StateMessage.js";
 import { el } from "../lib/dom.js";
 import { extractPostLinks, summarize } from "../lib/queueLinks.js";
@@ -79,11 +81,12 @@ function renderItem(link, reload) {
   if (link.caption === null) {
     const form = document.createElement("form");
     form.className = "queue__caption-form";
-    const area = document.createElement("textarea");
-    area.className = "queue__caption-input";
-    area.rows = 3;
-    area.placeholder = "Paste the caption, or the recipe from the comments or a website…";
-    area.setAttribute("aria-label", `Caption for ${link.code}`);
+    const { element: field, control: area } = TextArea({
+      label: `Caption for ${link.code}`,
+      rows: 3,
+      placeholder: "Paste the caption, or the recipe from the comments or a website…",
+      hideLabel: true,
+    });
     const save = Button({ label: "Save caption", kind: "primary", type: "submit" });
     const find = Button({
       label: "Read it from Instagram",
@@ -96,7 +99,7 @@ function renderItem(link, reload) {
     });
     const actions = el("div", "queue__caption-actions");
     actions.append(save, find);
-    form.append(area, actions);
+    form.append(field, actions);
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       if (area.value.trim() === "") {
@@ -192,19 +195,18 @@ function buildToolbar(links, reload) {
  * @param {string} [notice] a message from the last action, shown under the form
  */
 export async function renderQueue(container, notice = "") {
-  const page = el("div", "queue");
-  const title = el("h1", "queue__title");
-  title.textContent = "Queue";
+  const page = el("div", "queue page--narrow");
 
   const addForm = document.createElement("form");
   addForm.className = "queue__add";
-  const urls = document.createElement("textarea");
-  urls.rows = 2;
-  urls.placeholder = "Paste one or more Instagram links…";
-  urls.className = "queue__add-input";
-  urls.setAttribute("aria-label", "Instagram links, one or more");
+  const { element: urlsField, control: urls } = TextArea({
+    label: "Instagram links, one or more",
+    rows: 2,
+    placeholder: "Paste one or more Instagram links…",
+    hideLabel: true,
+  });
   const add = Button({ label: "Add", kind: "primary", type: "submit" });
-  addForm.append(urls, add);
+  addForm.append(urlsField, add);
 
   const body = el("div", "queue__body");
   /** @param {string} [message] */
@@ -235,7 +237,7 @@ export async function renderQueue(container, notice = "") {
     }).then((tally) => reload(summarize(tally)));
   });
 
-  page.append(title, addForm, status, body);
+  page.append(PageHeader({ title: "Queue" }), addForm, status, body);
   container.replaceChildren(page);
 
   /** @type {PendingLink[]} */

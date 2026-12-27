@@ -10,6 +10,7 @@ import { el } from "../lib/dom.js";
 import { hourLabel } from "../lib/exerciseCard.js";
 import { askPermission, canPush, pushSubscription } from "../lib/push.js";
 import { Button } from "./Button.js";
+import { SelectField } from "./Field.js";
 
 /** @typedef {import("../api/client.js").Nudges} Nudges */
 
@@ -82,23 +83,23 @@ export function NudgeSettings(initial) {
    * @returns {HTMLElement}
    */
   function hourSelect(text, value, { from, to }, hoursFor) {
-    const label = el("label", "nudges__field", text);
-    const select = el("select", "nudges__select");
+    /** @type {[string, string][]} */
+    const options = [];
     for (let hour = from; hour <= to; hour += 1) {
-      const option = el("option", "", hourLabel(hour));
-      option.value = String(hour);
-      option.selected = hour === value;
-      select.append(option);
+      options.push([String(hour), hourLabel(hour)]);
     }
-    select.addEventListener("change", () => {
-      const [first, last] = hoursFor(Number(select.value));
-      void apply(async () => {
-        nudges = await changeNudgeHours(first, last);
-        return "Hours saved.";
-      });
-    });
-    label.append(select);
-    return label;
+    return SelectField({
+      label: text,
+      options,
+      value: String(value),
+      onChange: (chosen) => {
+        const [first, last] = hoursFor(Number(chosen));
+        void apply(async () => {
+          nudges = await changeNudgeHours(first, last);
+          return "Hours saved.";
+        });
+      },
+    }).element;
   }
 
   function paint() {

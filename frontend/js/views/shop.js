@@ -2,6 +2,7 @@
 
 import { getShoppingList } from "../api/client.js";
 import { Button } from "../components/Button.js";
+import { PageHeader } from "../components/PageHeader.js";
 import { StateMessage } from "../components/StateMessage.js";
 import { el } from "../lib/dom.js";
 
@@ -114,14 +115,7 @@ export async function renderShop(container, weekStart) {
   /** @type {AisleGroup[]} */
   let groups = [];
 
-  const page = el("div", "shop");
-  const header = el("div", "shop__header");
-  const back = document.createElement("a");
-  back.className = "shop__back";
-  back.href = "#plan";
-  back.textContent = "‹ Plan";
-  const title = el("h1", "shop__title");
-  title.textContent = "Shopping list";
+  const page = el("div", "shop page--narrow");
   const copy = Button({
     label: "Copy list",
     onClick: () => {
@@ -134,7 +128,11 @@ export async function renderShop(container, weekStart) {
   });
   // Nothing to copy until the list is here.
   copy.disabled = true;
-  header.append(back, title, copy);
+  const header = PageHeader({
+    title: "Shopping list",
+    back: { label: "Plan", href: "#plan" },
+    actions: [copy],
+  });
 
   const body = el("div", "shop__body");
   page.append(header, body);

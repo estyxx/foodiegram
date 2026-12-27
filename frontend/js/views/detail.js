@@ -191,7 +191,6 @@ function page(...children) {
   const outer = document.createElement("article");
   outer.className = "rd";
   const inner = document.createElement("div");
-  inner.className = "rd__page";
   inner.append(...children);
   outer.append(inner);
   return outer;
@@ -211,7 +210,7 @@ function optional(element) {
  */
 function buildBack(returnTo) {
   const back = document.createElement("a");
-  back.className = "rd__back";
+  back.className = "page-header__back";
   back.href = `#${returnTo}`;
   back.textContent = `← Back to ${returnTo.split("/")[0]}`;
   return back;
@@ -444,7 +443,7 @@ function formatRecipe(recipe, layout, ratio) {
  */
 function buildTabs(body, ingredientCount, stepCount) {
   const bar = document.createElement("div");
-  bar.className = "rd-tabs";
+  bar.className = "switcher rd-tabs";
   bar.setAttribute("role", "tablist");
   bar.setAttribute("aria-label", "Recipe sections");
 
@@ -454,7 +453,7 @@ function buildTabs(body, ingredientCount, stepCount) {
   ]).map(([key, label]) => {
     const tab = document.createElement("button");
     tab.type = "button";
-    tab.className = "rd-tabs__tab";
+    tab.className = "switcher__option";
     tab.setAttribute("role", "tab");
     tab.textContent = label;
     tab.addEventListener("click", () => select(key));

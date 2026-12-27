@@ -9,8 +9,12 @@ import {
   updatePantryItem,
 } from "../api/client.js";
 import { Button } from "../components/Button.js";
+import { SelectField, TextField } from "../components/Field.js";
 import { IconButton } from "../components/IconButton.js";
+import { PageHeader } from "../components/PageHeader.js";
 import { StateMessage } from "../components/StateMessage.js";
+import { SwipeRow } from "../components/SwipeRow.js";
+import { Switcher } from "../components/Switcher.js";
 import { el } from "../lib/dom.js";
 import {
   FOOD_GROUPS,
@@ -25,19 +29,15 @@ import {
   summaryLine,
   useSoon,
 } from "../lib/pantryModel.js";
-import {
-  SWIPE_REVEAL_PX,
-  swipeAxis,
-  swipeOffset,
-  swipeOutcome,
-} from "../lib/swipe.js";
 
 /** @typedef {import("../api/client.js").PantryItem} PantryItem */
 /** @typedef {import("../api/client.js").Kitchen} Kitchen */
+/** @typedef {import("../components/SwipeRow.js").SwipeRowView} SwipeRowView */
 
 const TOAST_MS = 7000;
 /** How the shelves are grouped, remembered per device. */
 const GROUP_BY_KEY = "dispensa.pantry.groupBy";
+const PLACES = LOCATIONS.map(([value, label]) => ({ value, label }));
 /** Wait this long after typing stops before asking the server to guess. */
 const GUESS_DELAY_MS = 250;
 
@@ -92,34 +92,24 @@ function saveGroupBy(value) {
 }
 
 /**
- * A labelled select of the food groups.
- * @param {string} label
+ * A choice of the food groups.
  * @param {string} current "" offers "Guess from the name" first.
- * @param {(value: string) => void} onPick
- * @returns {{ field: HTMLElement, select: HTMLSelectElement }}
+ * @param {(value: string) => void} onChange
  */
-function groupSelect(label, current, onPick) {
-  const wrapper = el("label", "pantry__field");
-  wrapper.append(el("span", "pantry__field-label", label));
-  const select = document.createElement("select");
-  select.className = "pantry__input pantry__select";
-  if (current === "") {
-    const guess = document.createElement("option");
-    guess.value = "";
-    guess.textContent = "Guess from the name";
-    select.append(guess);
-  }
-  for (const [value, text] of FOOD_GROUPS) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = text;
-    select.append(option);
-  }
-  select.value = current;
-  select.addEventListener("change", () => onPick(select.value));
-  wrapper.append(select);
-  return { field: wrapper, select };
+function groupSelect(current, onChange) {
+  /** @type {(readonly [string, string])[]} */
+  const guess = current === "" ? [["", "Guess from the name"]] : [];
+  return SelectField({
+    label: "Group",
+    options: [
+      ...guess,
+      ...FOOD_GROUPS.map(([value, name]) => /** @type {const} */ ([value, name])),
+    ],
+    value: current,
+    onChange,
+  });
 }
+
 const STAPLES = ["olio extravergine", "sale", "pasta", "ceci secchi", "passata di pomodoro"];
 const QUICK_DATES = /** @type {const} */ ([
   ["No date", null],
@@ -141,58 +131,6 @@ function chevron() {
   path.setAttribute("d", "M3.5 5.5L7 9l3.5-3.5");
   svg.append(path);
   return svg;
-}
-
-/**
- * A four-way segmented location picker. Returns the fieldset plus a getter.
- * @param {string} legend
- * @param {string} current
- * @param {(value: string) => void} onPick
- * @returns {HTMLFieldSetElement}
- */
-function segmentedLocation(legend, current, onPick) {
-  const fieldset = document.createElement("fieldset");
-  fieldset.className = "pantry__seg-set";
-  const caption = el("legend", "pantry__field-label", legend);
-  const group = el("div", "pantry__seg");
-  const name = `loc-${Math.random().toString(36).slice(2, 8)}`;
-  for (const [value, label] of LOCATIONS) {
-    const option = document.createElement("label");
-    option.className = "pantry__seg-btn";
-    const radio = document.createElement("input");
-    radio.type = "radio";
-    radio.name = name;
-    radio.value = value;
-    radio.checked = value === current;
-    radio.className = "pantry__seg-radio";
-    radio.addEventListener("change", () => onPick(value));
-    option.append(radio, document.createTextNode(label));
-    group.append(option);
-  }
-  fieldset.append(caption, group);
-  return fieldset;
-}
-
-/**
- * A labelled text/date input inside its own field wrapper.
- * @param {string} label
- * @param {string} type
- * @param {string} value
- * @param {string} [placeholder]
- * @returns {{ field: HTMLElement, input: HTMLInputElement }}
- */
-function field(label, type, value, placeholder) {
-  const wrapper = el("label", "pantry__field");
-  wrapper.append(el("span", "pantry__field-label", label));
-  const input = document.createElement("input");
-  input.type = type;
-  input.value = value;
-  input.className = "pantry__input";
-  if (placeholder) {
-    input.placeholder = placeholder;
-  }
-  wrapper.append(input);
-  return { field: wrapper, input };
 }
 
 /**
@@ -234,6 +172,8 @@ export async function renderPantry(container) {
   };
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let toastTimer;
+  /** @type {SwipeRowView | null} The row behind state.swipedId. */
+  let openRow = null;
 
   try {
     const settings = await getSettings();
@@ -538,159 +478,49 @@ export async function renderPantry(container) {
   }
 
   /**
-   * Slide the open row, if any, back into place without a repaint, so a new
-   * gesture on another row is not interrupted by a DOM rebuild.
-   */
-  function closeOpenSwipe() {
-    if (state.swipedId === null) {
-      return;
-    }
-    const open = container.querySelector(`[data-swipe-id="${state.swipedId}"]`);
-    if (open instanceof HTMLElement) {
-      setSwipe(open, 0, false);
-    }
-    state.swipedId = null;
-  }
-
-  /**
-   * Place a swipe row's front layer and expose its Remove button only while it
-   * shows, so a closed row has one tab stop and one thing to read.
-   * @param {HTMLElement} wrap
-   * @param {number} offset
-   * @param {boolean} dragging
-   */
-  function setSwipe(wrap, offset, dragging) {
-    const front = wrap.querySelector(".pantry__row");
-    const remove = wrap.querySelector(".pantry__swipe-remove");
-    if (!(front instanceof HTMLElement) || !(remove instanceof HTMLElement)) {
-      return;
-    }
-    wrap.classList.toggle("pantry__swipe--dragging", dragging);
-    wrap.classList.toggle("pantry__swipe--right", offset > 0);
-    front.style.transform = offset === 0 ? "" : `translateX(${offset}px)`;
-    const shown = offset < 0;
-    remove.tabIndex = shown ? 0 : -1;
-    remove.toggleAttribute("aria-hidden", !shown);
-  }
-
-  /**
-   * A read row that a touch can slide left: part way shows Remove, all the way
-   * removes the item (with Undo, like every removal). Mouse and keyboard keep
-   * the row's tap-to-edit and the editor's Remove button.
+   * A read row a touch can slide: left removes (with Undo, like every removal),
+   * right marks it low. Mouse and keyboard have both in the editor.
    * @param {PantryItem} item
    * @returns {HTMLElement}
    */
   function renderSwipeRow(item) {
-    const wrap = el("div", "pantry__swipe");
-    const row = renderReadRow(item);
+    const front = renderReadRow(item);
     if (item.id === null) {
-      wrap.append(row);
-      return wrap;
+      return front;
     }
     const id = item.id;
-    wrap.dataset.swipeId = String(id);
-
-    const remove = el("button", "pantry__swipe-remove", "Remove");
-    remove.setAttribute("type", "button");
-    remove.setAttribute("aria-label", `Remove ${item.name}`);
-    remove.addEventListener("click", () => removeItem(item));
-    // Only a hint while the finger drags right; the editor has the same switch
-    // for mouse and keyboard.
-    const low = el("span", "pantry__swipe-low", item.running_low ? "In stock" : "Low");
-    low.setAttribute("aria-hidden", "true");
-    wrap.append(remove, low, row);
-    setSwipe(wrap, state.swipedId === id ? -SWIPE_REVEAL_PX : 0, false);
-
-    /** @type {{ x: number, y: number, open: boolean, axis: "x" | "y" | null, offset: number } | null} */
-    let gesture = null;
-    // A finished swipe still ends in a click on the row; that click must not
-    // open the editor.
-    let swallowClick = false;
-
-    row.addEventListener("pointerdown", (event) => {
-      // A swipe's trailing click does not always arrive; never let it eat
-      // the next tap.
-      swallowClick = false;
-      if (event.pointerType !== "touch") {
-        return;
-      }
-      if (state.swipedId !== id) {
-        closeOpenSwipe();
-      }
-      gesture = {
-        x: event.clientX,
-        y: event.clientY,
-        open: state.swipedId === id,
-        axis: null,
-        offset: state.swipedId === id ? -SWIPE_REVEAL_PX : 0,
-      };
-    });
-    row.addEventListener("pointermove", (event) => {
-      if (gesture === null) {
-        return;
-      }
-      const dx = event.clientX - gesture.x;
-      gesture.axis ??= swipeAxis(dx, event.clientY - gesture.y);
-      if (gesture.axis !== "x") {
-        return;
-      }
-      if (!row.hasPointerCapture(event.pointerId)) {
-        row.setPointerCapture(event.pointerId);
-      }
-      swallowClick = true;
-      gesture.offset = swipeOffset(dx, gesture.open, wrap.clientWidth);
-      setSwipe(wrap, gesture.offset, true);
-    });
-    const finish = () => {
-      if (gesture === null) {
-        return;
-      }
-      const { axis, offset, open } = gesture;
-      gesture = null;
-      if (axis !== "x") {
-        // A tap on an open row closes it. Browsers do not reliably send a
-        // click for a tap on a slid row, so act here and swallow any click.
-        if (open && axis === null) {
-          swallowClick = true;
-          closeOpenSwipe();
-        }
-        return;
-      }
-      const outcome = swipeOutcome(offset, wrap.clientWidth);
-      if (outcome === "remove") {
-        removeItem(item);
-        return;
-      }
-      if (outcome === "low") {
-        setSwipe(wrap, 0, false);
-        toggleLow(item);
-        return;
-      }
-      state.swipedId = outcome === "open" ? id : null;
-      setSwipe(wrap, outcome === "open" ? -SWIPE_REVEAL_PX : 0, false);
-    };
-    row.addEventListener("pointerup", finish);
-    row.addEventListener("pointercancel", () => {
-      gesture = null;
-      setSwipe(wrap, state.swipedId === id ? -SWIPE_REVEAL_PX : 0, false);
-    });
-    row.addEventListener(
-      "click",
-      (event) => {
-        if (swallowClick) {
-          swallowClick = false;
-          event.stopImmediatePropagation();
-          return;
-        }
-        // A tap on an open row closes it rather than opening the editor.
-        if (state.swipedId === id) {
-          event.stopImmediatePropagation();
-          closeOpenSwipe();
+    const row = SwipeRow({
+      front,
+      left: {
+        label: "Remove",
+        name: `Remove ${item.name}`,
+        onAction: () => removeItem(item),
+      },
+      right: {
+        label: item.running_low ? "In stock" : "Low",
+        onAction: () => toggleLow(item),
+      },
+      open: state.swipedId === id,
+      onOpenChange: (open) => {
+        if (open) {
+          state.swipedId = id;
+          openRow = row;
+        } else if (state.swipedId === id) {
+          state.swipedId = null;
         }
       },
-      { capture: true },
-    );
-    return wrap;
+      onTouch: () => {
+        // One open row at a time, closed without a repaint so this gesture
+        // is not interrupted.
+        if (state.swipedId !== id) {
+          openRow?.close();
+        }
+      },
+    });
+    if (state.swipedId === id) {
+      openRow = row;
+    }
+    return row.element;
   }
 
   /**
@@ -756,19 +586,23 @@ export async function renderPantry(container) {
     head.append(close);
     form.append(head);
 
-    const name = field("Name", "text", draft.name);
-    name.input.required = true;
-    name.input.addEventListener("input", () => {
-      draft.name = name.input.value;
+    const name = TextField({ label: "Name", value: draft.name });
+    name.control.required = true;
+    name.control.addEventListener("input", () => {
+      draft.name = name.control.value;
     });
-    const quantity = field("Quantity", "text", draft.quantity, "optional, e.g. mezzo barattolo");
-    quantity.input.addEventListener("input", () => {
-      draft.quantity = quantity.input.value;
+    const quantity = TextField({
+      label: "Quantity",
+      value: draft.quantity,
+      placeholder: "optional, e.g. mezzo barattolo",
     });
-    const group = groupSelect("Group", draft.food_group, (value) => {
+    quantity.control.addEventListener("input", () => {
+      draft.quantity = quantity.control.value;
+    });
+    const group = groupSelect(draft.food_group, (value) => {
       draft.food_group = value;
     });
-    form.append(name.field, group.field, quantity.field);
+    form.append(name.element, group.element, quantity.element);
 
     const movedNote = el("p", "pantry__moved-note");
     const refreshMovedNote = () => {
@@ -780,14 +614,23 @@ export async function renderPantry(container) {
       }
       save.textContent = draft.location !== item.location ? "Save & move" : "Save";
     };
-    const seg = segmentedLocation("Where it lives", draft.location, (value) => {
-      draft.location = value;
-      refreshMovedNote();
+    const seg = Switcher({
+      label: "Where it lives",
+      options: PLACES,
+      value: draft.location,
+      onChange: (value) => {
+        draft.location = value;
+        refreshMovedNote();
+      },
     });
-    seg.append(movedNote);
-    form.append(seg);
+    seg.element.append(movedNote);
+    form.append(seg.element);
 
-    const expires = field("Best before", "date", draft.expires);
+    const expires = TextField({
+      label: "Best before",
+      type: "date",
+      value: draft.expires,
+    });
     const noteLine = el("p", "pantry__exp-note");
     const refreshExpNote = () => {
       const status = expiryStatus(draft.expires || null, today);
@@ -799,8 +642,8 @@ export async function renderPantry(container) {
       }
       noteLine.textContent = expiryNote(draft.expires || null, today);
     };
-    expires.input.addEventListener("input", () => {
-      draft.expires = expires.input.value;
+    expires.control.addEventListener("input", () => {
+      draft.expires = expires.control.value;
       refreshExpNote();
     });
     const quick = el("div", "pantry__quick");
@@ -811,13 +654,13 @@ export async function renderPantry(container) {
       chip.setAttribute("type", "button");
       chip.addEventListener("click", () => {
         draft.expires = offset === null ? "" : isoOffset(today, offset);
-        expires.input.value = draft.expires;
+        expires.control.value = draft.expires;
         refreshExpNote();
       });
       quick.append(chip);
     }
     const dateBlock = el("div", "pantry__date-block");
-    dateBlock.append(expires.field, quick, noteLine);
+    dateBlock.append(expires.element, quick, noteLine);
     form.append(dateBlock);
 
     const lowLabel = el("label", "pantry__low-toggle");
@@ -875,14 +718,19 @@ export async function renderPantry(container) {
       kind: "primary",
       type: "submit",
     });
-    const seg = segmentedLocation("Where", draft.location, (value) => {
-      draft.location = value;
-      draft.placeChosen = true;
-      if (variant === "desktop") {
-        submit.textContent = `Add to ${locationLabel(value)}`;
-      }
+    const seg = Switcher({
+      label: "Where",
+      options: PLACES,
+      value: draft.location,
+      onChange: (value) => {
+        draft.location = value;
+        draft.placeChosen = true;
+        if (variant === "desktop") {
+          submit.textContent = `Add to ${locationLabel(value)}`;
+        }
+      },
     });
-    const group = groupSelect("Group", draft.food_group, (value) => {
+    const group = groupSelect(draft.food_group, (value) => {
       draft.food_group = value;
       draft.groupChosen = value !== "";
     });
@@ -907,13 +755,11 @@ export async function renderPantry(container) {
             }
             if (!draft.groupChosen) {
               draft.food_group = guess.food_group;
-              group.select.value = guess.food_group;
+              group.control.value = guess.food_group;
             }
             if (!draft.placeChosen) {
               draft.location = guess.location;
-              for (const radio of seg.querySelectorAll("input")) {
-                radio.checked = radio.value === guess.location;
-              }
+              seg.select(guess.location);
               if (variant === "desktop") {
                 submit.textContent = `Add to ${locationLabel(guess.location)}`;
               }
@@ -926,44 +772,55 @@ export async function renderPantry(container) {
     };
 
     const row = el("div", "pantry__add-row");
-    const quantity = field("Quantity", "text", draft.quantity, "optional");
-    quantity.input.addEventListener("input", () => {
-      draft.quantity = quantity.input.value;
+    const quantity = TextField({
+      label: "Quantity",
+      value: draft.quantity,
+      placeholder: "optional",
     });
-    const expires = field("Best before", "date", draft.expires);
-    expires.input.addEventListener("input", () => {
-      draft.expires = expires.input.value;
+    quantity.control.addEventListener("input", () => {
+      draft.quantity = quantity.control.value;
     });
-    row.append(quantity.field, expires.field);
+    const expires = TextField({
+      label: "Best before",
+      type: "date",
+      value: draft.expires,
+    });
+    expires.control.addEventListener("input", () => {
+      draft.expires = expires.control.value;
+    });
+    row.append(quantity.element, expires.element);
 
     if (variant === "desktop") {
-      const nameField = field("Name", "text", draft.name, "e.g. ceci secchi");
-      nameField.input.required = true;
-      nameField.input.addEventListener("input", () => {
-        draft.name = nameField.input.value;
+      const nameField = TextField({
+        label: "Name",
+        value: draft.name,
+        placeholder: "e.g. ceci secchi",
+      });
+      nameField.control.required = true;
+      nameField.control.addEventListener("input", () => {
+        draft.name = nameField.control.value;
         guessFrom(draft.name);
       });
       submit.textContent = `Add to ${locationLabel(draft.location)}`;
-      details.append(nameField.field, group.field, seg, row, submit);
+      details.append(nameField.element, group.element, seg.element, row, submit);
       form.append(details);
       form.addEventListener("submit", (event) => {
         event.preventDefault();
-        draft.name = nameField.input.value;
+        draft.name = nameField.control.value;
         addDraft(draft);
       });
       return form;
     }
 
     // mobile: collapsible details above a name + add bar
-    details.append(group.field, seg, row);
+    details.append(group.element, seg.element, row);
     const bar = el("div", "pantry__add-bar");
-    const nameWrap = el("label", "pantry__add-name");
-    nameWrap.append(el("span", "pantry__vh", "Add an item"));
-    const nameInput = document.createElement("input");
-    nameInput.type = "text";
-    nameInput.value = draft.name;
-    nameInput.placeholder = "Add an item…";
-    nameInput.className = "pantry__input";
+    const { element: nameField, control: nameInput } = TextField({
+      label: "Add an item",
+      value: draft.name,
+      placeholder: "Add an item…",
+      hideLabel: true,
+    });
     nameInput.addEventListener("input", () => {
       draft.name = nameInput.value;
       guessFrom(draft.name);
@@ -974,8 +831,7 @@ export async function renderPantry(container) {
         form.classList.add("pantry__add-form--open");
       }
     });
-    nameWrap.append(nameInput);
-    bar.append(nameWrap, submit);
+    bar.append(nameField, submit);
     form.append(details, bar);
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -1080,32 +936,31 @@ export async function renderPantry(container) {
   }
 
   /**
-   * @returns {HTMLElement}
-   */
-  /**
    * By type or by place: the same items, grouped two ways.
    * @returns {HTMLElement}
    */
   function renderGroupBy() {
-    const group = el("div", "pantry__groupby");
-    group.setAttribute("role", "radiogroup");
-    group.setAttribute("aria-label", "Group by");
-    for (const [value, label] of /** @type {const} */ ([
-      ["type", "By type"],
-      ["place", "By place"],
-    ])) {
-      const button = el("button", "pantry__groupby-btn", label);
-      button.setAttribute("type", "button");
-      button.setAttribute("role", "radio");
-      button.setAttribute("aria-checked", String(state.groupBy === value));
-      button.addEventListener("click", () => {
-        state.groupBy = value;
-        saveGroupBy(value);
+    const { element } = Switcher({
+      label: "Group by",
+      options: [
+        { value: "type", label: "By type" },
+        { value: "place", label: "By place" },
+      ],
+      value: state.groupBy,
+      onChange: (value) => {
+        state.groupBy = value === "place" ? "place" : "type";
+        saveGroupBy(state.groupBy);
         paint();
-      });
-      group.append(button);
-    }
-    return group;
+        // The repaint replaced the control: keep the keyboard on it.
+        const chosen = container.querySelector(".pantry__groupby :checked");
+        if (chosen instanceof HTMLElement) {
+          chosen.focus();
+        }
+      },
+      hideLabel: true,
+    });
+    element.classList.add("pantry__groupby");
+    return element;
   }
 
   /**
@@ -1205,9 +1060,7 @@ export async function renderPantry(container) {
     const page = el("div", "pantry");
 
     const rail = el("div", "pantry__rail");
-    const intro = el("div", "pantry__intro");
-    intro.append(el("h1", "pantry__title", "Pantry"));
-    intro.append(el("p", "pantry__summary", summaryLine(state.items, today)));
+    const intro = PageHeader({ title: "Pantry", intro: summaryLine(state.items, today) });
     const kitchenBar = renderKitchenBar();
     if (kitchenBar) {
       intro.append(kitchenBar);

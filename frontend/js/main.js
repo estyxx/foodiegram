@@ -9,6 +9,7 @@ import { isRecipeRoute } from "./lib/shellState.js";
 import { markActiveNav, showSignedOut, startShell } from "./shell.js";
 import { renderBrowse } from "./views/browse.js";
 import { renderDetail } from "./views/detail.js";
+import { renderExercises } from "./views/exercises.js";
 import { renderMove } from "./views/move.js";
 import { renderPlan } from "./views/plan.js";
 import { renderPantry } from "./views/pantry.js";
@@ -71,6 +72,8 @@ async function route() {
       await renderQueue(view);
     } else if (name === "move") {
       await renderMove(view, param);
+    } else if (name === "back" || name === "wrist") {
+      await renderExercises(view, name);
     } else if (name === "settings") {
       await renderSettings(view);
     } else if (name === "favourites") {

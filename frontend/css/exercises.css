@@ -1,0 +1,260 @@
+/* The back and wrist exercise pages (#back, #wrist). They share the exercise card
+ * and the end-of-round box with #move (move.css). */
+
+/* ---- the menu ---- */
+.exercise-warning {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--badge-expired-border);
+  border-radius: var(--radius-lg);
+  background: var(--badge-expired-bg);
+  color: var(--garnet);
+}
+.exercise-today {
+  margin-bottom: var(--space-3);
+  font-weight: var(--fw-semibold);
+}
+.round-choices {
+  display: grid;
+  gap: var(--space-3);
+}
+.round-choices__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.round-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-raised);
+  text-align: left;
+}
+.round-choice:hover {
+  border-color: var(--teal);
+}
+.round-choice__label {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: var(--fw-medium);
+  line-height: 1.2;
+}
+.round-choice__hint {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+.round-choice--main {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--on-dark);
+}
+.round-choice--main:hover {
+  background: var(--teal-hover);
+}
+.round-choice--main .round-choice__hint {
+  color: inherit;
+}
+.exercise-reset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+.exercise-reset p {
+  width: 100%;
+  font-size: var(--text-sm);
+}
+.exercise-other {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--space-2);
+}
+
+/* ---- a round ---- */
+.exercises h1:focus,
+.exercises h2:focus {
+  outline: none;
+}
+.round-progress {
+  display: flex;
+  gap: 3px;
+  margin-bottom: var(--space-4);
+}
+.round-progress__mark {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+}
+.round-progress__mark--now {
+  background: var(--ochre-light);
+}
+.round-progress__mark--done {
+  background: var(--teal);
+}
+.exercise-card__category {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.exercise-card__note {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+.exercise-card__note + .exercise-card__name,
+.exercise-card__category + .exercise-card__name {
+  margin-top: var(--space-3);
+}
+.exercise-card .pose {
+  display: block;
+  height: 8rem;
+  margin: var(--space-3) auto;
+}
+.pose {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pose__prop {
+  stroke-opacity: 0.35;
+}
+.exercise-card__image--whole {
+  margin-top: var(--space-3);
+  background: #ffffff;
+  object-fit: contain;
+}
+.exercise-card__times {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+.exercise-card__levels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.exercise-card__levels .btn {
+  justify-content: center;
+}
+.exercise-counter {
+  margin-top: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  text-align: center;
+  color: var(--ink-muted);
+}
+
+/* ---- progress ---- */
+.progress-card {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.progress-card .week-stepper {
+  margin-top: var(--space-2);
+}
+.progress-card__title {
+  font-size: var(--text-h2);
+  font-weight: var(--fw-medium);
+}
+.progress-card__hint,
+.progress-card__times {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+.progress-card__total {
+  margin: var(--space-3) 0;
+  font-size: var(--text-lg);
+  font-weight: var(--fw-bold);
+}
+.progress-card__row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border-row);
+}
+.progress-card__times {
+  grid-column: 2 / -1;
+}
+.day-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: var(--space-4);
+}
+.day-bars__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  color: var(--ink-muted);
+}
+.day-bars__day--today {
+  font-weight: var(--fw-semibold);
+  color: var(--teal);
+}
+.day-bars__day--future {
+  opacity: 0.5;
+}
+.day-bars__count {
+  height: 1.2rem;
+}
+.day-bars__track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 5rem;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--border-light);
+}
+.day-bars__fill {
+  width: 100%;
+  background: var(--dot-empty);
+}
+.day-bars__day--today .day-bars__fill {
+  background: var(--teal);
+}
+.category-bars__row {
+  display: grid;
+  grid-template-columns: 6rem 1fr 1.5rem;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  font-size: var(--text-sm);
+}
+.category-bars__row b {
+  text-align: right;
+}
+.category-bars__track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--border-light);
+}
+.category-bars__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}

@@ -4,6 +4,7 @@ import { SELECTS, TIERS } from "../lib/facets.js";
 import { capitalise, humanise } from "../lib/format.js";
 import { Button } from "./Button.js";
 import { Dot } from "./Dot.js";
+import { SelectField } from "./Field.js";
 
 /** @typedef {import("../lib/filters.js").BrowseFilters} BrowseFilters */
 /** @typedef {import("../lib/filters.js").SelectKey} SelectKey */
@@ -160,38 +161,16 @@ function buildPill(pill, onToggle) {
  * @returns {HTMLElement}
  */
 function buildSelect(spec, registry, onSelect) {
-  const wrap = document.createElement("p");
-  wrap.className = "filter-select";
-
-  const select = document.createElement("select");
-  select.className = "filter-select__input";
-  select.id = `filter-${spec.key}`;
-  select.append(buildOption("", "Any"));
-  for (const value of spec.values) {
-    select.append(buildOption(value, capitalise(humanise(value))));
-  }
-  select.addEventListener("change", () => onSelect(spec.key, select.value));
-  registry.set(spec.key, select);
-
-  const label = document.createElement("label");
-  label.className = "filter-select__label";
-  label.htmlFor = select.id;
-  label.textContent = spec.label;
-
-  wrap.append(label, select);
-  return wrap;
-}
-
-/**
- * @param {string} value
- * @param {string} label
- * @returns {HTMLOptionElement}
- */
-function buildOption(value, label) {
-  const option = document.createElement("option");
-  option.value = value;
-  option.textContent = label;
-  return option;
+  const { element, control } = SelectField({
+    label: spec.label,
+    options: [
+      ["", "Any"],
+      ...spec.values.map((value) => /** @type {const} */ ([value, capitalise(humanise(value))])),
+    ],
+    onChange: (value) => onSelect(spec.key, value),
+  });
+  registry.set(spec.key, control);
+  return element;
 }
 
 /* ---- The button that opens the panel ------------------------------------ */

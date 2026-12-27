@@ -855,12 +855,71 @@ export async function getExerciseCard(day, { show, skip = [] }) {
 }
 
 /**
+ * @typedef {"back" | "wrist"} ExerciseProgram
+ */
+
+/**
+ * @typedef {object} RoutineExercise
+ * @property {string} id
+ * @property {string} name
+ * @property {string} pose the stick figure to draw, or ""
+ * @property {string | null} image_url
+ * @property {string} reps
+ * @property {string} tip
+ */
+
+/**
+ * @typedef {object} RoutineCategory
+ * @property {string} name
+ * @property {string} color
+ * @property {string} tint
+ * @property {string | null} note
+ * @property {RoutineExercise[]} exercises easiest first
+ */
+
+/**
+ * @typedef {object} LoggedExercise
+ * @property {string} client_id
+ * @property {string} exercise_id
+ * @property {string} exercise
+ * @property {string} program
+ * @property {string} category
+ * @property {string} done_on ISO date, the day the person lived
+ * @property {string} completed_at ISO moment
+ */
+
+/**
+ * @param {ExerciseProgram} program
+ * @returns {Promise<RoutineCategory[]>}
+ */
+export async function getExerciseRoutine(program) {
+  const routine = await apiFetch(`/exercise-log/routine?program=${program}`);
+  return /** @type {RoutineCategory[]} */ (routine);
+}
+
+/**
+ * What was logged from start to end, both included, oldest first.
+ * @param {ExerciseProgram} program
+ * @param {{ start: string, end: string }} days ISO dates
+ * @returns {Promise<LoggedExercise[]>}
+ */
+export async function getLoggedExercises(program, { start, end }) {
+  const query = new URLSearchParams({ program, start, end });
+  const rows = await apiFetch(`/exercise-log/range?${query}`);
+  return /** @type {LoggedExercise[]} */ (rows);
+}
+
+/**
  * Log a done exercise; sending the same client_id again is harmless.
- * @param {ReturnType<typeof import("../lib/exerciseCard.js").completion>} body
- * @returns {Promise<void>}
+ * @param {LoggedExercise} body
+ * @returns {Promise<LoggedExercise>}
  */
 export async function logExercise(body) {
-  await apiFetch("/exercise-log", { method: "POST", body: JSON.stringify(body) });
+  const saved = await apiFetch("/exercise-log", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+  return /** @type {LoggedExercise} */ (saved);
 }
 
 /** @returns {Promise<Nudges>} */

@@ -2,7 +2,7 @@
 
 import { displayTitle, formatWeekRange } from "../lib/format.js";
 import { MEAL_SLOTS, addDays } from "../lib/week.js";
-import { IconButton } from "./IconButton.js";
+import { Dialog } from "./Dialog.js";
 import { SLOT_LABEL } from "./WeekBoard.js";
 import { WeekStepper } from "./WeekStepper.js";
 
@@ -32,32 +32,26 @@ const WEEK_STEP_DAYS = 7;
  * "Move to…": every lunch and dinner of a week as a button, with a week
  * stepper to reach earlier and later weeks. The menu path for what drag and
  * drop does on the desktop board (PLAN §15.6), and the only way to move a
- * dish on a phone. A native modal <dialog> traps focus and closes on Escape.
+ * dish on a phone.
  * @returns {MoveDialogView}
  */
 export function MoveDialog() {
-  const dialog = document.createElement("dialog");
-  dialog.className = "move-dialog";
-  dialog.setAttribute("aria-labelledby", "move-dialog-title");
-
   /** @type {() => void} */
   let onClose = () => {};
   // The close event lands after a pick has already moved the dish (and
   // placed focus), so a pick must not also run onClose.
   let picked = false;
-  dialog.addEventListener("close", () => {
-    if (!picked) {
-      onClose();
-    }
-  });
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) {
-      dialog.close();
-    }
+  const dialog = Dialog({
+    name: "move-dialog",
+    onClose: () => {
+      if (!picked) {
+        onClose();
+      }
+    },
   });
 
   return {
-    element: dialog,
+    element: dialog.element,
     open(request) {
       onClose = request.onClose;
       picked = false;
@@ -66,25 +60,7 @@ export function MoveDialog() {
       // A slow week fetch must not overwrite a newer one.
       let latest = 0;
 
-      const head = document.createElement("div");
-      head.className = "move-dialog__head";
-      const titles = document.createElement("div");
-      titles.className = "move-dialog__titles";
-      const kicker = document.createElement("div");
-      kicker.className = "picker__kicker";
-      kicker.textContent = "Move to…";
-      const title = document.createElement("h2");
-      title.className = "move-dialog__title";
-      title.id = "move-dialog-title";
-      title.textContent = displayTitle(dish.display);
-      titles.append(kicker, title);
-      const close = IconButton({
-        glyph: "×",
-        name: "Close",
-        framed: true,
-        onClick: () => dialog.close(),
-      });
-      head.append(titles, close);
+      dialog.setHead({ title: displayTitle(dish.display), kicker: "Move to…" });
 
       const stepper = WeekStepper({
         onPrevious: () => void showWeek(-WEEK_STEP_DAYS),
@@ -145,11 +121,11 @@ export function MoveDialog() {
         );
       }
 
-      dialog.replaceChildren(head, stepper.element, list);
-      dialog.showModal();
+      dialog.body.replaceChildren(stepper.element, list);
+      dialog.open();
       void showWeek(0).then(() => {
         const first = list.querySelector("button:not(:disabled)");
-        if (first instanceof HTMLElement && dialog.open) {
+        if (first instanceof HTMLElement && dialog.element.open) {
           first.focus();
         }
       });

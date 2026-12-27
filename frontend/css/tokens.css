@@ -21,7 +21,6 @@
   --font-mono: "Spline Sans Mono", ui-monospace, "SFMono-Regular", monospace;
 
   /* ---- Type scale ---- */
-  --text-hero: clamp(2.4rem, 4vw + 1rem, 3.125rem); /* 50px cap */
   --text-h1: 2.5rem;      /* 40px */
   --text-h2: 1.5rem;      /* 24px */
   --text-display-sm: 2.0625rem; /* 33px "cook tonight" */
@@ -211,7 +210,8 @@
 
   /* ---- Layout ---- */
   --measure: 68ch;        /* readable prose width */
-  --container-max: 1240px;
+  --container-max: 1320px;
+  --gutter: var(--space-4); /* page edge; wider in ui/page.css */
   /* Shell chrome, so pinned elements can sit clear of it. Both change at the
    * 900px shell switch (see shell.css). */
   --header-height: 56px;

@@ -394,7 +394,7 @@ then edit something and redeploy — the edit must survive (proves the DB, not t
 ephemeral disk, is the source of truth).
 
 > Auth is enforced on the **API** whenever `BASIC_AUTH_USERNAME` is set; leave it empty
-> only for local dev. The static pages (SPA shell, `schiena.html`) are public by design
+> only for local dev. The static pages (the SPA shell and the two forwarding pages) are public by design
 > so a shared recipe link can open; only `/api/*` calls demand the password.
 >
 > **Staying logged in.** After one valid Basic login the API also sets a signed
