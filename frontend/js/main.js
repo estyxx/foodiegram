@@ -3,6 +3,7 @@
 import { RETURN_HASH_KEY, getVersion } from "./api/client.js";
 import { CookingMode } from "./components/CookingMode.js";
 import { CookingPill } from "./components/CookingPill.js";
+import { StateMessage } from "./components/StateMessage.js";
 import { buildId, isNewBuild } from "./lib/appUpdate.js";
 import { isRecipeRoute } from "./lib/shellState.js";
 import { markActiveNav, showSignedOut, startShell } from "./shell.js";
@@ -89,10 +90,7 @@ async function route() {
  */
 function renderError(error) {
   const message = error instanceof Error ? error.message : "Something went wrong.";
-  const el = document.createElement("p");
-  el.className = "state-msg state-msg--error";
-  el.textContent = message;
-  view.replaceChildren(el);
+  view.replaceChildren(StateMessage(message, "error"));
 }
 
 /** The build this page started with, to notice a newer deployment later. */

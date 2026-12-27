@@ -2,6 +2,7 @@
 
 import { CATEGORY, CATEGORY_ORDER } from "../lib/categories.js";
 import { formatQuantity } from "../lib/format.js";
+import { Dot } from "./Dot.js";
 
 /** @typedef {import("../api/client.js").CategoryStatus} CategoryStatus */
 
@@ -153,10 +154,7 @@ function buildTile(status, variant) {
 
   const name = document.createElement("span");
   name.className = "balance-tile__label";
-  const dot = document.createElement("span");
-  dot.className = tokens?.ring ? "balance-tile__dot balance-tile__dot--ring" : "balance-tile__dot";
-  dot.setAttribute("aria-hidden", "true");
-  name.append(dot, variant === "strip" && tokens ? tokens.short : label);
+  name.append(Dot({ ring: tokens?.ring }), variant === "strip" && tokens ? tokens.short : label);
 
   const numbers = document.createElement("span");
   numbers.className = "balance-tile__numbers";

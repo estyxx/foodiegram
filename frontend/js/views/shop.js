@@ -1,6 +1,8 @@
 // @ts-check
 
 import { getShoppingList } from "../api/client.js";
+import { Button } from "../components/Button.js";
+import { StateMessage } from "../components/StateMessage.js";
 import { el } from "../lib/dom.js";
 
 /** @typedef {import("../api/client.js").AisleGroup} AisleGroup */
@@ -8,16 +10,6 @@ import { el } from "../lib/dom.js";
 
 const TICK_KEY_PREFIX = "dispensa.shop.ticked.";
 const COPIED_MS = 1500;
-
-/**
- * @param {string} message
- * @returns {HTMLElement}
- */
-function stateMsg(message) {
-  const p = el("p", "state-msg");
-  p.textContent = message;
-  return p;
-}
 
 /**
  * @param {string} weekStart
@@ -119,6 +111,8 @@ function asText(groups) {
  */
 export async function renderShop(container, weekStart) {
   const ticked = loadTicked(weekStart);
+  /** @type {AisleGroup[]} */
+  let groups = [];
 
   const page = el("div", "shop");
   const header = el("div", "shop__header");
@@ -128,42 +122,39 @@ export async function renderShop(container, weekStart) {
   back.textContent = "‹ Plan";
   const title = el("h1", "shop__title");
   title.textContent = "Shopping list";
-  const copy = document.createElement("button");
-  copy.type = "button";
-  copy.className = "shop__copy";
-  copy.textContent = "Copy list";
+  const copy = Button({
+    label: "Copy list",
+    onClick: () => {
+      void navigator.clipboard?.writeText(asText(groups));
+      copy.textContent = "Copied";
+      window.setTimeout(() => {
+        copy.textContent = "Copy list";
+      }, COPIED_MS);
+    },
+  });
+  // Nothing to copy until the list is here.
+  copy.disabled = true;
   header.append(back, title, copy);
 
   const body = el("div", "shop__body");
   page.append(header, body);
   container.replaceChildren(page);
 
-  /** @type {AisleGroup[]} */
-  let groups;
   try {
     groups = await getShoppingList(weekStart);
   } catch {
-    copy.disabled = true;
-    body.append(stateMsg("Could not load the shopping list."));
+    body.append(StateMessage("Could not load the shopping list."));
     return;
   }
 
   const total = groups.reduce((sum, group) => sum + group.items.length, 0);
   if (total === 0) {
-    copy.disabled = true;
-    body.append(stateMsg("Nothing to buy — plan some meals, or the pantry covers it."));
+    body.append(StateMessage("Nothing to buy — plan some meals, or the pantry covers it."));
     return;
   }
 
   for (const group of groups) {
     body.append(renderGroup(group, ticked, weekStart));
   }
-
-  copy.addEventListener("click", () => {
-    void navigator.clipboard?.writeText(asText(groups));
-    copy.textContent = "Copied";
-    window.setTimeout(() => {
-      copy.textContent = "Copy list";
-    }, COPIED_MS);
-  });
+  copy.disabled = false;
 }

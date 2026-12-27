@@ -357,18 +357,6 @@
   background: var(--surface-tint);
 }
 
-.protein-pill__dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: var(--radius-round);
-  background: var(--dot);
-}
-
-.protein-pill__dot--ring {
-  background: transparent;
-  box-shadow: inset 0 0 0 2px var(--dot);
-}
-
 .filter-selects {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
@@ -396,42 +384,6 @@
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
   font-size: var(--text-sm);
-  color: var(--ink);
-}
-
-.btn-primary {
-  min-height: 44px;
-  padding: var(--space-2) var(--space-5);
-  border: 1px solid var(--teal);
-  border-radius: var(--radius-pill);
-  background: var(--teal);
-  color: var(--on-dark);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  letter-spacing: var(--tracking-mono);
-  transition: background var(--transition-fast);
-}
-
-.btn-primary:hover {
-  background: var(--teal-hover);
-  border-color: var(--teal-hover);
-}
-
-.btn-ghost {
-  min-height: 44px;
-  padding: var(--space-2) var(--space-4);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  letter-spacing: var(--tracking-mono);
-  color: var(--ink-muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.btn-ghost:hover {
   color: var(--ink);
 }
 
@@ -464,9 +416,10 @@
     flex-basis: 100%;
   }
 
-  .btn-primary {
+  .filters-panel__apply {
     flex: 1;
   }
+
 }
 
 /* ---- Result count + is-recipe segmented control ------------------------- */
@@ -594,27 +547,6 @@
   margin: var(--space-8) 0 var(--space-4);
 }
 
-.load-more__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: var(--space-3) var(--space-6);
-  border: 1px solid var(--teal);
-  border-radius: var(--radius-pill);
-  background: var(--teal);
-  color: var(--on-dark);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  letter-spacing: var(--tracking-mono);
-  transition: background var(--transition-fast);
-}
-
-.load-more__btn:hover {
-  background: var(--teal-hover);
-  border-color: var(--teal-hover);
-}
-
 /* ---- Recipe card (Maiolica) -------------------------------------------- */
 .recipe-card {
   display: flex;
@@ -690,13 +622,6 @@
   font-size: 10.5px;
   letter-spacing: var(--tracking-mono);
   pointer-events: none;
-}
-
-.recipe-card__collection-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-round);
-  background: var(--dot, var(--ink-faint));
 }
 
 .recipe-card__badges {
@@ -788,37 +713,6 @@
   color: var(--ink-muted);
 }
 
-.recipe-card__tracks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.recipe-card__track {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--chip-bg, var(--surface-tint));
-  color: var(--chip-fg, var(--ink-muted));
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: var(--tracking-mono);
-}
-
-.recipe-card__track-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-round);
-  background: var(--dot, var(--ink-faint));
-}
-
-.recipe-card__track-dot--ring {
-  background: transparent;
-  box-shadow: inset 0 0 0 2px var(--dot, var(--ink-faint));
-}
-
 .recipe-card__meta {
   margin-top: auto;
   display: flex;
@@ -864,51 +758,6 @@
   letter-spacing: var(--tracking-mono);
 }
 
-/* ---- Category chip / badge ---------------------------------------------- */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
-  font-size: var(--text-eyebrow);
-  letter-spacing: var(--tracking-mono);
-  text-transform: uppercase;
-  background: var(--surface-tint);
-  color: var(--ink-muted);
-}
-
-.chip__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-round);
-  background: var(--ink-faint);
-}
-
-.badge-plant {
-  background: var(--badge-plant-bg);
-  color: var(--badge-plant);
-}
-
-/* ---- State messages ----------------------------------------------------- */
-.state-msg {
-  text-align: center;
-  padding: var(--space-10) var(--space-4);
-  color: var(--ink-muted);
-}
-
-.state-msg--error {
-  color: var(--state-over);
-}
-
-.state-msg--note {
-  max-width: var(--measure);
-  margin: 0 auto;
-  padding-top: 0;
-  font-size: var(--text-sm);
-}
-
 /* The way out of an empty grid: one tap per filter that could be loosened. */
 .state-actions {
   display: flex;
@@ -916,26 +765,6 @@
   justify-content: center;
   gap: var(--space-2);
   padding: 0 var(--space-4) var(--space-10);
-}
-
-.state-action {
-  min-height: 36px;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  letter-spacing: var(--tracking-mono);
-  color: var(--ink);
-  transition:
-    border-color var(--transition-fast),
-    background var(--transition-fast);
-}
-
-.state-action:hover {
-  border-color: var(--teal-deep);
-  background: var(--surface-tint);
 }
 
 /* ---- Recipe detail: "Split workbench" ------------------------------------
@@ -1052,10 +881,6 @@
 }
 
 /* The page spells categories out in sentence case, like the diet chips. */
-.rd__chips .category-chip {
-  text-transform: none;
-}
-
 .rd__diet {
   display: inline-flex;
   align-items: center;
@@ -1560,56 +1385,6 @@
   }
 }
 
-/* Shared button primitives (cooking mode, dialogs, plan). */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-strong);
-  background: var(--surface-raised);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  color: var(--ink);
-}
-
-.btn--primary {
-  background: var(--teal);
-  border-color: var(--teal);
-  color: var(--on-dark);
-}
-
-/* ---- Category chip (colour + text; plan builder) ------------------------- */
-.category-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--chip-bg);
-  color: var(--chip-fg);
-  font-family: var(--font-mono);
-  font-size: var(--text-eyebrow);
-  letter-spacing: var(--tracking-mono);
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.category-chip__dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-round);
-  background: var(--dot);
-}
-
-.category-chip__dot--ring {
-  background: transparent;
-  box-shadow: inset 0 0 0 2px var(--dot);
-}
-
 /* ---- Plan page -----------------------------------------------------------
  * Desktop (>= 760px): toolbar, a pinned balance strip, and a meals-by-days
  * board. Mobile (< 760px): a folding balance bar and one day at a time. The
@@ -1645,50 +1420,11 @@
   gap: 10px;
 }
 
-.week-stepper {
-  display: flex;
-  align-items: center;
-  height: 40px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-
-.week-stepper__btn {
-  width: 40px;
-  height: 38px;
-  border: none;
-  background: none;
-  font-size: 16px;
-  color: var(--ink);
-}
-
-.week-stepper__btn:first-child {
-  border-radius: 9px 0 0 9px;
-}
-
-.week-stepper__btn:last-child {
-  border-radius: 0 9px 9px 0;
-}
-
-.week-stepper__btn:hover {
-  background: var(--surface-hover);
-}
-
-.week-stepper__range {
-  min-width: 112px;
-  padding: 0 var(--space-2);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  text-align: center;
-  white-space: nowrap;
-}
-
-.plan__this-week,
 .weekend-switch {
   display: flex;
   align-items: center;
-  height: 40px;
+  gap: 9px;
+  height: 44px;
   padding: 0 var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -1696,14 +1432,6 @@
   font-family: var(--font-mono);
   font-size: var(--text-meta);
   color: var(--ink);
-}
-
-.plan__this-week {
-  color: var(--teal);
-}
-
-.weekend-switch {
-  gap: 9px;
 }
 
 .weekend-switch__track {
@@ -1753,19 +1481,6 @@
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--tile-fg, var(--ink-muted));
-}
-
-.balance-tile__dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-round);
-  background: var(--dot);
-}
-
-.balance-tile__dot--ring {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--dot);
 }
 
 .balance-tile__numbers {
@@ -2202,46 +1917,6 @@
 }
 
 /* ---- Protein chip (with optional ½) ---- */
-.protein-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.protein-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 7px 2px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--chip-bg);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  color: var(--chip-fg);
-  white-space: nowrap;
-}
-
-.protein-chip__dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-round);
-  background: var(--dot);
-}
-
-.protein-chip__dot--ring {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--dot);
-}
-
-.protein-chip__portion {
-  margin-right: -1px;
-  font-family: var(--font-body);
-  font-size: var(--text-meta);
-  font-weight: var(--fw-bold);
-  line-height: 1;
-}
-
 /* ---- Mobile: one day at a time ---- */
 .day-tabs {
   display: grid;
@@ -2451,17 +2126,6 @@
   color: var(--ink-muted);
 }
 
-.picker__close {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-card);
-  font-size: 18px;
-  color: var(--ink);
-}
-
 .picker__search {
   display: flex;
   align-items: center;
@@ -2642,21 +2306,6 @@
   color: var(--ink-muted);
 }
 
-.picker__done {
-  height: 44px;
-  padding: 0 22px;
-  border: none;
-  border-radius: var(--radius-md);
-  background: var(--teal);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  color: var(--on-dark);
-}
-
-.picker__done:hover {
-  background: var(--teal-hover);
-}
-
 @media (max-width: 759px) {
   .app-main:has(> .plan) {
     max-width: 520px;
@@ -2665,11 +2314,6 @@
 
   .plan__title {
     font-size: 28px;
-  }
-
-  .protein-chip {
-    padding-right: var(--space-2);
-    font-size: 10px;
   }
 
   .picker {
@@ -3727,13 +3371,6 @@
   cursor: default;
 }
 
-/* Holding a dragged dish here turns the week. */
-.week-stepper__btn--armed,
-.week-stepper__btn--armed:hover {
-  background: var(--teal);
-  color: var(--on-dark);
-}
-
 .move-dialog__weeks {
   align-self: center;
   justify-content: space-between;
@@ -3776,27 +3413,6 @@
   flex: 1 1 auto;
   margin: 0;
   font-size: var(--text-h2);
-}
-.shop__copy,
-.plan__shop-link {
-  font: inherit;
-  font-size: var(--text-sm);
-  min-height: 44px;
-  padding: 0.5rem 0.9rem;
-  border: 1px solid var(--teal);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--teal);
-  cursor: pointer;
-}
-.shop__copy:hover,
-.plan__shop-link:hover {
-  background: var(--teal);
-  color: var(--on-dark);
-}
-.shop__copy:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 .shop__group {
   margin-bottom: 1.75rem;
@@ -4323,16 +3939,6 @@
   align-items: center;
   justify-content: space-between;
 }
-.pantry__icon-btn {
-  min-width: 44px;
-  min-height: 36px;
-  border: none;
-  background: transparent;
-  font-size: 1.4rem;
-  line-height: 1;
-  color: var(--ink);
-  cursor: pointer;
-}
 .pantry__moved-note {
   display: flex;
   align-items: center;
@@ -4392,6 +3998,9 @@
 .pantry__exp-note--expired {
   color: var(--garnet);
 }
+.pantry__cancel {
+  margin-left: auto;
+}
 .pantry__editor-actions {
   display: flex;
   align-items: center;
@@ -4399,53 +4008,6 @@
   padding-top: 10px;
   border-top: 1px solid var(--border-row);
 }
-.pantry__remove {
-  min-height: 44px;
-  padding: 0 4px;
-  border: none;
-  background: transparent;
-  font-size: 13.5px;
-  font-weight: var(--fw-semibold);
-  color: var(--garnet);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.pantry__cancel {
-  margin-left: auto;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink);
-  cursor: pointer;
-}
-.pantry__save {
-  min-height: 44px;
-  padding: 0 20px;
-  border: none;
-  border-radius: var(--radius-md);
-  background: var(--teal);
-  color: var(--on-dark);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.pantry__save:hover {
-  background: var(--teal-hover);
-}
-.pantry__save--block {
-  width: 100%;
-  justify-content: center;
-}
-
 /* ---- use soon ---- */
 .pantry__soon {
   background: var(--surface-tint);
@@ -4592,7 +4154,7 @@
   height: 48px;
   border-radius: var(--radius-lg);
 }
-.pantry__add-form--mobile .pantry__save {
+.pantry__add-form--mobile .btn {
   height: 48px;
   padding: 0 18px;
 }
@@ -4734,18 +4296,6 @@
   color: var(--ink);
   resize: vertical;
 }
-.queue__add-btn,
-.queue__save {
-  font: inherit;
-  font-size: var(--text-sm);
-  min-height: 44px;
-  padding: 0.4rem 1rem;
-  border: 1px solid var(--teal);
-  border-radius: var(--radius-sm);
-  background: var(--teal);
-  color: var(--on-dark);
-  cursor: pointer;
-}
 .queue__item {
   padding: 0.75rem 0;
   border-bottom: 1px solid var(--border-row);
@@ -4774,17 +4324,6 @@
 .queue__status--imported {
   color: var(--accent-ochre);
 }
-.queue__remove {
-  font: inherit;
-  font-size: 1.3rem;
-  line-height: 1;
-  min-width: 44px;
-  min-height: 44px;
-  border: none;
-  background: transparent;
-  color: var(--ink-muted);
-  cursor: pointer;
-}
 .queue__caption-form {
   display: flex;
   flex-direction: column;
@@ -4806,24 +4345,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-}
-.queue__find {
-  font: inherit;
-  font-size: var(--text-sm);
-  min-height: 44px;
-  padding: 0.4rem 1rem;
-  border: 1px solid var(--teal);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--teal);
-  cursor: pointer;
-}
-.queue__find:hover {
-  background: var(--teal-wash);
-}
-.queue__find:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 .queue__open {
   display: inline-flex;
@@ -4863,25 +4384,6 @@
   margin-bottom: 1rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid var(--border-row);
-}
-.queue__batch-btn {
-  font: inherit;
-  font-size: var(--text-sm);
-  min-height: 44px;
-  padding: 0.4rem 1rem;
-  border: 1px solid var(--teal);
-  border-radius: var(--radius-sm);
-  background: var(--teal);
-  color: var(--on-dark);
-  cursor: pointer;
-}
-.queue__batch-btn--quiet {
-  background: transparent;
-  color: var(--teal);
-}
-.queue__batch-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 .queue__toolbar-status {
   margin: 0;
@@ -5006,28 +4508,6 @@
   font: inherit;
   color: var(--ink);
 }
-.settings__button {
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  color: var(--ink);
-  cursor: pointer;
-}
-.settings__button--primary {
-  border-color: var(--teal);
-  background: var(--teal);
-  color: var(--on-dark);
-}
-.settings__button--danger {
-  border-color: var(--danger-border);
-  background: var(--danger-bg);
-  color: var(--danger-fg);
-}
-
 .pantry__low-toggle {
   display: flex;
   align-items: center;

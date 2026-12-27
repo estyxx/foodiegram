@@ -1,8 +1,10 @@
 // @ts-check
 
-import { SLOT_LABEL } from "./WeekBoard.js";
 import { displayTitle, formatWeekRange } from "../lib/format.js";
 import { MEAL_SLOTS, addDays } from "../lib/week.js";
+import { IconButton } from "./IconButton.js";
+import { SLOT_LABEL } from "./WeekBoard.js";
+import { WeekStepper } from "./WeekStepper.js";
 
 /** @typedef {import("../lib/week.js").MealSlot} MealSlot */
 /** @typedef {import("./DishCard.js").Dish} Dish */
@@ -76,26 +78,19 @@ export function MoveDialog() {
       title.id = "move-dialog-title";
       title.textContent = displayTitle(dish.display);
       titles.append(kicker, title);
-      const close = document.createElement("button");
-      close.type = "button";
-      close.className = "picker__close";
-      close.textContent = "×";
-      close.setAttribute("aria-label", "Close");
-      close.addEventListener("click", () => dialog.close());
+      const close = IconButton({
+        glyph: "×",
+        name: "Close",
+        framed: true,
+        onClick: () => dialog.close(),
+      });
       head.append(titles, close);
 
-      const stepper = document.createElement("div");
-      stepper.className = "week-stepper move-dialog__weeks";
-      stepper.setAttribute("role", "group");
-      stepper.setAttribute("aria-label", "Week");
-      const range = document.createElement("span");
-      range.className = "week-stepper__range";
-      range.setAttribute("aria-live", "polite");
-      stepper.append(
-        weekButton("‹", "Previous week", () => void showWeek(-WEEK_STEP_DAYS)),
-        range,
-        weekButton("›", "Next week", () => void showWeek(WEEK_STEP_DAYS)),
-      );
+      const stepper = WeekStepper({
+        onPrevious: () => void showWeek(-WEEK_STEP_DAYS),
+        onNext: () => void showWeek(WEEK_STEP_DAYS),
+      });
+      stepper.element.classList.add("move-dialog__weeks");
 
       const list = document.createElement("div");
       list.className = "move-dialog__days";
@@ -106,7 +101,7 @@ export function MoveDialog() {
       async function showWeek(deltaDays) {
         shownWeek = addDays(shownWeek, deltaDays);
         const ticket = (latest += 1);
-        range.textContent = formatWeekRange(shownWeek, addDays(shownWeek, 6));
+        stepper.setRange(formatWeekRange(shownWeek, addDays(shownWeek, 6)));
         list.replaceChildren(note("Loading…"));
         try {
           const days = await request.loadWeek(shownWeek);
@@ -150,7 +145,7 @@ export function MoveDialog() {
         );
       }
 
-      dialog.replaceChildren(head, stepper, list);
+      dialog.replaceChildren(head, stepper.element, list);
       dialog.showModal();
       void showWeek(0).then(() => {
         const first = list.querySelector("button:not(:disabled)");
@@ -192,22 +187,6 @@ function slotButton(dish, day, meal, onPick) {
     button.title = `${count} ${count === 1 ? "dish" : "dishes"} there already`;
   }
   button.addEventListener("click", onPick);
-  return button;
-}
-
-/**
- * @param {string} glyph
- * @param {string} label
- * @param {() => void} onClick
- * @returns {HTMLButtonElement}
- */
-function weekButton(glyph, label, onClick) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "week-stepper__btn";
-  button.textContent = glyph;
-  button.setAttribute("aria-label", label);
-  button.addEventListener("click", onClick);
   return button;
 }
 

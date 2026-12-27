@@ -8,6 +8,8 @@ import {
   renameKitchen,
   setCurrentKitchen,
 } from "../api/client.js";
+import { Button } from "../components/Button.js";
+import { StateMessage } from "../components/StateMessage.js";
 import { el } from "../lib/dom.js";
 
 /** @typedef {import("../api/client.js").Kitchen} Kitchen */
@@ -36,7 +38,7 @@ export async function renderSettings(container) {
   try {
     settings = await getSettings();
   } catch {
-    container.replaceChildren(el("p", "state-msg", "Could not load your settings."));
+    container.replaceChildren(StateMessage("Could not load your settings."));
     return;
   }
 
@@ -126,13 +128,13 @@ export async function renderSettings(container) {
       input.value = kitchen.name;
       input.required = true;
       label.append(input);
-      const save = el("button", "settings__button settings__button--primary", "Save");
-      save.setAttribute("type", "submit");
-      const cancel = el("button", "settings__button", "Cancel");
-      cancel.setAttribute("type", "button");
-      cancel.addEventListener("click", () => {
-        state.renameId = null;
-        paint();
+      const save = Button({ label: "Save", kind: "primary", type: "submit" });
+      const cancel = Button({
+        label: "Cancel",
+        onClick: () => {
+          state.renameId = null;
+          paint();
+        },
       });
       form.append(label, save, cancel);
       form.addEventListener("submit", (event) => {
@@ -149,19 +151,21 @@ export async function renderSettings(container) {
       li.append(
         el("span", "settings__confirm", `Remove ${kitchen.name}? What it holds moves to Home.`),
       );
-      const yes = el("button", "settings__button settings__button--danger", "Remove");
-      yes.setAttribute("type", "button");
-      yes.addEventListener("click", () => {
-        void apply(
-          () => removeKitchen(kitchen.id),
-          `${kitchen.name} removed; its items are now at Home.`,
-        );
+      const yes = Button({
+        label: "Remove",
+        kind: "danger",
+        onClick: () =>
+          apply(
+            () => removeKitchen(kitchen.id),
+            `${kitchen.name} removed; its items are now at Home.`,
+          ),
       });
-      const no = el("button", "settings__button", "Keep");
-      no.setAttribute("type", "button");
-      no.addEventListener("click", () => {
-        state.confirmId = null;
-        paint();
+      const no = Button({
+        label: "Keep",
+        onClick: () => {
+          state.confirmId = null;
+          paint();
+        },
       });
       li.append(yes, no);
       queueMicrotask(() => no.focus());
@@ -172,23 +176,26 @@ export async function renderSettings(container) {
     if (kitchen.is_home) {
       li.append(el("span", "settings__tag", "Home"));
     }
-    const rename = el("button", "settings__button", "Rename");
-    rename.setAttribute("type", "button");
-    rename.setAttribute("aria-label", `Rename ${kitchen.name}`);
-    rename.addEventListener("click", () => {
-      state.renameId = kitchen.id;
-      state.confirmId = null;
-      paint();
+    const rename = Button({
+      label: "Rename",
+      name: `Rename ${kitchen.name}`,
+      onClick: () => {
+        state.renameId = kitchen.id;
+        state.confirmId = null;
+        paint();
+      },
     });
     li.append(rename);
     if (!kitchen.is_home) {
-      const remove = el("button", "settings__button settings__button--danger", "Remove");
-      remove.setAttribute("type", "button");
-      remove.setAttribute("aria-label", `Remove ${kitchen.name}`);
-      remove.addEventListener("click", () => {
-        state.confirmId = kitchen.id;
-        state.renameId = null;
-        paint();
+      const remove = Button({
+        label: "Remove",
+        kind: "danger",
+        name: `Remove ${kitchen.name}`,
+        onClick: () => {
+          state.confirmId = kitchen.id;
+          state.renameId = null;
+          paint();
+        },
       });
       li.append(remove);
     }
@@ -222,11 +229,10 @@ export async function renderSettings(container) {
     const input = document.createElement("input");
     input.type = "text";
     input.className = "settings__input";
-    input.placeholder = "Add a kitchen, e.g. Mamma e papà";
+    input.placeholder = "e.g. Mamma e papà";
     input.required = true;
     label.append(input);
-    const add = el("button", "settings__button settings__button--primary", "Add");
-    add.setAttribute("type", "submit");
+    const add = Button({ label: "Add", kind: "primary", type: "submit" });
     form.append(label, add);
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -247,7 +253,7 @@ export async function renderSettings(container) {
     live.textContent = state.status;
     page.append(live);
     if (state.error) {
-      const error = el("p", "state-msg state-msg--error", state.error);
+      const error = StateMessage(state.error, "error");
       error.setAttribute("role", "alert");
       page.append(error);
     }

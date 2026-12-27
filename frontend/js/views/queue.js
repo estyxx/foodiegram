@@ -8,6 +8,9 @@ import {
   lookUpCaption,
   pasteCaption,
 } from "../api/client.js";
+import { Button } from "../components/Button.js";
+import { IconButton } from "../components/IconButton.js";
+import { StateMessage } from "../components/StateMessage.js";
 import { el } from "../lib/dom.js";
 import { extractPostLinks, summarize } from "../lib/queueLinks.js";
 import { addLinks, readWaitingCaptions } from "./queueCapture.js";
@@ -49,16 +52,6 @@ export function lookupMessage(outcome) {
 }
 
 /**
- * @param {string} message
- * @returns {HTMLElement}
- */
-function stateMsg(message) {
-  const p = el("p", "state-msg");
-  p.textContent = message;
-  return p;
-}
-
-/**
  * @param {PendingLink} link
  * @param {(notice?: string) => void} reload
  * @returns {HTMLElement}
@@ -75,13 +68,10 @@ function renderItem(link, reload) {
   open.textContent = link.code;
   const status = el("span", `queue__status queue__status--${link.status}`);
   status.textContent = STATUS_LABEL[link.status] ?? link.status;
-  const remove = document.createElement("button");
-  remove.type = "button";
-  remove.className = "queue__remove";
-  remove.setAttribute("aria-label", `Remove ${link.code}`);
-  remove.textContent = "×";
-  remove.addEventListener("click", () => {
-    void deleteQueued(link.code).then(() => reload());
+  const remove = IconButton({
+    glyph: "×",
+    name: `Remove ${link.code}`,
+    onClick: () => void deleteQueued(link.code).then(() => reload()),
   });
   head.append(open, status, remove);
   item.append(head);
@@ -94,20 +84,15 @@ function renderItem(link, reload) {
     area.rows = 3;
     area.placeholder = "Paste the caption, or the recipe from the comments or a website…";
     area.setAttribute("aria-label", `Caption for ${link.code}`);
-    const save = document.createElement("button");
-    save.type = "submit";
-    save.className = "queue__save";
-    save.textContent = "Save caption";
-    const find = document.createElement("button");
-    find.type = "button";
-    find.className = "queue__find";
-    find.textContent = "Read it from Instagram";
-    find.addEventListener("click", () => {
-      find.disabled = true;
-      find.textContent = "Reading…";
-      lookUpCaption(link.code)
-        .then((updated) => reload(lookupMessage(updated.caption_lookup)))
-        .catch(() => reload(lookupMessage("failed")));
+    const save = Button({ label: "Save caption", kind: "primary", type: "submit" });
+    const find = Button({
+      label: "Read it from Instagram",
+      onClick: () => {
+        find.textContent = "Reading…";
+        return lookUpCaption(link.code)
+          .then((updated) => reload(lookupMessage(updated.caption_lookup)))
+          .catch(() => reload(lookupMessage("failed")));
+      },
     });
     const actions = el("div", "queue__caption-actions");
     actions.append(save, find);
@@ -150,40 +135,37 @@ function buildToolbar(links, reload) {
    * @returns {HTMLButtonElement}
    */
   const button = (label, n, action, done) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "queue__batch-btn";
-    btn.textContent = n > 0 ? `${label} (${n})` : label;
-    btn.disabled = n === 0;
-    btn.addEventListener("click", () => {
-      btn.disabled = true;
-      status.textContent = "Working…";
-      action()
-        .then((count) => {
-          status.textContent = done(count);
-          reload();
-        })
-        .catch(() => {
-          status.textContent = "That didn't work — check the server and try again.";
-          btn.disabled = false;
-        });
+    const btn = Button({
+      label: n > 0 ? `${label} (${n})` : label,
+      kind: "primary",
+      onClick: () => {
+        status.textContent = "Working…";
+        return action()
+          .then((count) => {
+            status.textContent = done(count);
+            reload();
+          })
+          .catch(() => {
+            status.textContent = "That didn't work — check the server and try again.";
+          });
+      },
     });
+    btn.disabled = n === 0;
     return btn;
   };
 
-  const read = document.createElement("button");
-  read.type = "button";
-  read.className = "queue__batch-btn queue__batch-btn--quiet";
-  read.textContent = waiting.length > 0 ? `Read captions (${waiting.length})` : "Read captions";
-  read.disabled = waiting.length === 0;
-  read.addEventListener("click", () => {
-    for (const control of bar.querySelectorAll("button")) {
-      /** @type {HTMLButtonElement} */ (control).disabled = true;
-    }
-    void readWaitingCaptions(waiting, (done, total) => {
-      status.textContent = `Reading caption ${done} of ${total}…`;
-    }).then((tally) => reload(summarize(tally)));
+  const read = Button({
+    label: waiting.length > 0 ? `Read captions (${waiting.length})` : "Read captions",
+    onClick: () => {
+      for (const control of bar.querySelectorAll("button")) {
+        control.disabled = true;
+      }
+      return readWaitingCaptions(waiting, (done, total) => {
+        status.textContent = `Reading caption ${done} of ${total}…`;
+      }).then((tally) => reload(summarize(tally)));
+    },
   });
+  read.disabled = waiting.length === 0;
 
   bar.append(
     read,
@@ -221,10 +203,7 @@ export async function renderQueue(container, notice = "") {
   urls.placeholder = "Paste one or more Instagram links…";
   urls.className = "queue__add-input";
   urls.setAttribute("aria-label", "Instagram links, one or more");
-  const add = document.createElement("button");
-  add.type = "submit";
-  add.className = "queue__add-btn";
-  add.textContent = "Add";
+  const add = Button({ label: "Add", kind: "primary", type: "submit" });
   addForm.append(urls, add);
 
   const body = el("div", "queue__body");
@@ -264,13 +243,13 @@ export async function renderQueue(container, notice = "") {
   try {
     links = await getQueue();
   } catch {
-    body.append(stateMsg("Could not load the queue."));
+    body.append(StateMessage("Could not load the queue."));
     return;
   }
 
   if (links.length === 0) {
     body.append(
-      stateMsg(
+      StateMessage(
         "Nothing queued. Paste Instagram links above, as many as you like: their captions are read for you when Instagram allows it.",
       ),
     );
